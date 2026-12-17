@@ -1,12 +1,15 @@
 package com.car.dockbar.ui
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.ImageSpan
 import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.View
@@ -18,13 +21,16 @@ import androidx.appcompat.widget.AppCompatRadioButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.util.GradientSpec
 import com.car.dockbar.util.Logx
 import com.car.dockbar.util.Prefs
 
 class AppearanceSettingsPage(activity: MainActivity, root: LinearLayout) :
     SettingsPage(activity, MainActivity.SECTION_APPEARANCE, root) {
-    override fun buildLayout() { AppearanceSettingsLayout(activity).rebuild(root) }
+    override fun buildLayout() { AppearanceSettingsLayout(activity).rebuild(root, iconThemeChoices) }
+    private val iconThemeChoiceIds = DockIconTheme.entries.associateWith { View.generateViewId() }
+    private lateinit var iconThemeChoices: RadioGroup
     private lateinit var tvCorner: TextView
     private lateinit var tvIconScale: TextView
     private lateinit var tvTextScale: TextView
@@ -41,6 +47,8 @@ class AppearanceSettingsPage(activity: MainActivity, root: LinearLayout) :
         tvCorner = findViewById(R.id.tvCorner)
         tvIconScale = findViewById(R.id.tvIconScale)
         tvTextScale = findViewById(R.id.tvTextScale)
+        iconThemeChoices = createIconThemeChoices()
+        refreshIconThemeChoice()
         findViewById<SwitchCompat>(R.id.swSeparators).isChecked = Prefs.showSeparators(this)
         findViewById<SeekBar>(R.id.sbCorner).progress = Prefs.cornerRadiusPx(this)
         findViewById<SeekBar>(R.id.sbIconScale).progress =
@@ -139,9 +147,64 @@ class AppearanceSettingsPage(activity: MainActivity, root: LinearLayout) :
         refreshBgModeControls(Prefs.bgMode(this))
         refreshGradientPreview()
     }
-    override fun onResume() { refreshGradientPreview() }
-    override fun onShown() { refreshGradientPreview() }
+    override fun onResume() {
+        refreshIconThemeChoice()
+        refreshGradientPreview()
+    }
+    override fun onShown() = onResume()
     override fun onConfigurationChanged(newConfig: Configuration) { refreshGradientPreview() }
+
+    private fun refreshIconThemeChoice() {
+        iconThemeChoices.check(iconThemeChoiceIds.getValue(Prefs.dockIconTheme(this)))
+    }
+
+    private fun createIconThemeChoices() = RadioGroup(this).apply {
+        orientation = LinearLayout.VERTICAL
+        isSaveEnabled = false
+        for ((theme, buttonId) in iconThemeChoiceIds) {
+            val choice = AppCompatRadioButton(context).apply {
+                id = buttonId
+                isSaveEnabled = false
+                text = iconThemePreview(theme)
+                contentDescription = theme.title
+                textSize = 16f
+                minHeight = dp(48)
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setTextColor(ContextCompat.getColor(context, R.color.settings_text))
+                supportButtonTintList = ContextCompat.getColorStateList(context, R.color.settings_choice_tint)
+                setBackgroundResource(R.drawable.bg_settings_choice)
+                setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+                setLineSpacing(dp(4).toFloat(), 1f)
+                setOnClickListener {
+                    if (theme == Prefs.dockIconTheme(context)) return@setOnClickListener
+                    Prefs.setDockIconTheme(context, theme)
+                    sendBroadcast(Intent(DockOverlayService.ACTION_ICON_THEME_CHANGED).setPackage(packageName))
+                }
+            }
+            addView(choice, RadioGroup.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { if (childCount > 0) topMargin = dp(8) })
+        }
+    }
+
+    private fun iconThemePreview(theme: DockIconTheme) = SpannableStringBuilder(theme.title).apply {
+        val samples = intArrayOf(
+            R.drawable.ic_solid_dock_home,
+            R.drawable.ic_solid_dock_apps,
+            R.drawable.ic_solid_volume,
+            R.drawable.ic_solid_dock_fan,
+            R.drawable.ic_solid_seat_open,
+        )
+        val iconSize = dp(28)
+        append("\n")
+        for ((index, icon) in samples.withIndex()) {
+            if (index > 0) append("  ")
+            val sample = requireNotNull(ContextCompat.getDrawable(this@AppearanceSettingsPage, theme.drawable(icon)))
+            sample.setBounds(0, 0, iconSize, iconSize)
+            append("\uFFFC", ImageSpan(sample, ImageSpan.ALIGN_BOTTOM), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
     private fun refreshAppearanceLabels() {
         tvCorner.text = "${findViewById<SeekBar>(R.id.sbCorner).progress} px"
         val isc = 0.5f + findViewById<SeekBar>(R.id.sbIconScale).progress / 100f

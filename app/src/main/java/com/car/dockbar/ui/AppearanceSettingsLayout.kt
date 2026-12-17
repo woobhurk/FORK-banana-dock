@@ -13,7 +13,7 @@ import com.car.dockbar.R
 
 
 internal class AppearanceSettingsLayout(activity: Activity) : SettingsPageLayout(activity) {
-    fun rebuild(page: LinearLayout) {
+    fun rebuild(page: LinearLayout, iconThemeChoices: View) {
         val separators = page.findViewById<SwitchCompat>(R.id.swSeparators)
         val modeRow = page.findViewById<View>(R.id.settingsBgModeRow)
         val followNight = page.findViewById<View>(R.id.settingsFollowNightRow)
@@ -54,6 +54,8 @@ internal class AppearanceSettingsLayout(activity: Activity) : SettingsPageLayout
         val left = column()
         val right = column()
         page.addView(settingsColumns(activity, left, right), params())
+        val themes = card(left, "Dock 图标主题", "对比图标样例，点击主题立即应用")
+        add(themes, iconThemeChoices, 12)
         val sizing = card(left, "尺寸与比例", "分别调整圆角、图标和文字大小")
         scales.forEachIndexed { index, (label, _, _) ->
             if (index > 0) divider(sizing)

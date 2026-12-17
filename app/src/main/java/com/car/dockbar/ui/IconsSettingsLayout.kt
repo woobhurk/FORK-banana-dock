@@ -14,7 +14,7 @@ import com.car.dockbar.model.DockEntries
 
 
 internal class IconsSettingsLayout(activity: Activity) : SettingsPageLayout(activity) {
-    fun rebuild(page: LinearLayout, iconThemeChoices: View) {
+    fun rebuild(page: LinearLayout) {
         val manage = page.findViewById<Button>(R.id.settingsManageDockEntries)
         val summary = page.findViewById<TextView>(R.id.settingsQuickAppsSummary)
         val manageApps = page.findViewById<Button>(R.id.settingsManageQuickApps)
@@ -49,8 +49,6 @@ internal class IconsSettingsLayout(activity: Activity) : SettingsPageLayout(acti
         manage.background = ContextCompat.getDrawable(activity, R.drawable.bg_button_primary)
         manage.setTextColor(color(R.color.settings_on_accent))
         add(entries, manage, 12)
-        add(entries, text("图标主题", 15f).apply { isAccessibilityHeading = true })
-        add(entries, iconThemeChoices, 8)
 
         val apps = card(left, "快捷应用", "点击空位添加，长按拖动换位，点击 × 清除应用")
         val appsHeader = row().apply { gravity = Gravity.CENTER_VERTICAL }

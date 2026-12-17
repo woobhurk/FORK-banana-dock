@@ -12,14 +12,11 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatRadioButton
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
-import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.model.AppDrawerApps
 import com.car.dockbar.model.DockEntries
 import com.car.dockbar.util.Logx
@@ -36,7 +33,6 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
     private var tvAppDrawerSummary: TextView? = null
     private var btnAppDrawerSelection: Button? = null
     private var quickAppsGrid: LinearLayout? = null
-    private lateinit var iconThemeChoices: RadioGroup
     private val dialogs = mutableSetOf<AlertDialog>()
 
     private data class AppDrawerCandidate(val packageName: String, val label: String, val isSystem: Boolean)
@@ -64,7 +60,6 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
         }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(8) })
-        iconThemeChoices = createIconThemeChoices()
 
         tvAppDrawerSummary = TextView(this).apply {
             id = R.id.settingsQuickAppsSummary
@@ -132,49 +127,14 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
         }
     }
 
-    override fun buildLayout() { IconsSettingsLayout(activity).rebuild(root, iconThemeChoices) }
+    override fun buildLayout() { IconsSettingsLayout(activity).rebuild(root) }
 
     override fun onShown() = onResume()
 
     override fun onResume() {
         if (destroyed) return
-        iconThemeChoices.check(iconThemeChoices.getChildAt(Prefs.dockIconTheme(this).ordinal).id)
         refreshAppDrawerSelectionLabel()
         findViewById<TextView>(R.id.settingsEntryCount).text = "已添加 ${DockEntries.load(this).size} 项"
-    }
-
-    private fun createIconThemeChoices() = RadioGroup(this).apply {
-        orientation = LinearLayout.VERTICAL
-        isSaveEnabled = false
-        val textColor = ContextCompat.getColor(context, R.color.settings_text)
-        for (theme in DockIconTheme.entries) {
-            val choice = AppCompatRadioButton(context).apply {
-                id = View.generateViewId()
-                isSaveEnabled = false
-                text = theme.title
-                textSize = 15f
-                minHeight = dp(48)
-                setTextColor(textColor)
-                supportButtonTintList = ContextCompat.getColorStateList(context, R.color.settings_choice_tint)
-                setBackgroundResource(R.drawable.bg_settings_choice)
-                setPaddingRelative(dp(10), dp(4), dp(10), dp(4))
-                val preview = ContextCompat.getDrawable(context, theme.drawable(R.drawable.ic_solid_dock_home))?.mutate()?.apply {
-                    setBounds(0, 0, dp(28), dp(28))
-                    setTint(textColor)
-                }
-                compoundDrawablePadding = dp(8)
-                setCompoundDrawablesRelative(null, null, preview, null)
-                setOnClickListener {
-                    if (theme == Prefs.dockIconTheme(context)) return@setOnClickListener
-                    Prefs.setDockIconTheme(context, theme)
-                    sendBroadcast(Intent(DockOverlayService.ACTION_ICON_THEME_CHANGED).setPackage(packageName))
-                    refreshAppDrawerSelectionLabel()
-                }
-            }
-            addView(choice, RadioGroup.LayoutParams(
-                RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { if (theme.ordinal > 0) topMargin = dp(6) })
-        }
     }
 
     /** 响应 EXTRA_PICK_APP_DRAWER 的入口，无需在宿主中暴露选择器回调。 */
