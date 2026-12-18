@@ -169,9 +169,9 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val height = statusBarHeightPx().coerceIn(1, screen.y)
         val heightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
         val items = enabledButtons.filter { it != StatusBarItem.VENT || VehicleController.state.seatVentVisible(driver = true) }
-        // 窄屏为温度组和档位读数留出空间，图标间距随图标尺寸收敛。
-        val iconPx = minOf(dp(28), height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
-        val strip = buttonStrip(ButtonSpec(items, iconPx, theme))
+        // Dock 控制图形留边较多，两种画布尺寸都以原厂喇叭的可见轮廓为参照。
+        val iconLimit = minOf(height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
+        val strip = buttonStrip(ButtonSpec(items, minOf(dp(46), iconLimit), theme))
         val showVolume = StatusBarItem.VOLUME in items
         if (strip != null) {
             updateButtonShadows(strip)
@@ -183,9 +183,11 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val readings = if (Prefs.vehicleApiEnabled(service) && !Prefs.simulate(service)) {
             VehicleController.sensorTemperatureSnapshot(now)
         } else null
-        val label = temperature ?: BarWindow(TemperatureStatusView(service), touchable = false).also { temperature = it }
+        val temperatureIconPx = minOf(dp(36), iconLimit)
+        val label = temperature ?: BarWindow(TemperatureStatusView(service, temperatureIconPx, theme), touchable = false)
+            .also { temperature = it }
         val temperatureView = label.view as TemperatureStatusView
-        temperatureView.setIconTheme(theme)
+        temperatureView.setIcons(theme, temperatureIconPx)
         temperatureView.setShadowEnabled(shadowEnabled)
         temperatureView.setTemperatures(readings?.ambientC.toLabel(), readings?.cabinC.toLabel())
         val numberSize = fitNumberSize(screen.x, height, temperatureView, strip)
@@ -380,23 +382,24 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         }
     }
 
-    private inner class TemperatureStatusView(context: Context) : View(context) {
+    private inner class TemperatureStatusView(
+        context: Context,
+        private var iconSize: Int,
+        private var iconTheme: DockIconTheme,
+    ) : View(context) {
         private val textPaint = StatusBarNumberStyle.paint(context)
         private val outdoorIconPaint = Paint(textPaint).apply { color = 0xFFFFD166.toInt() }
         private val cabinIconPaint = Paint(textPaint).apply { color = 0xFF9DDCFF.toInt() }
-        private val textMetrics = Paint.FontMetrics()
-        private val iconSize = dp(22).toFloat()
         private val iconGap = dp(7).toFloat()
         private val groupGap = dp(18).toFloat()
         private val sidePadding = dp(3).toFloat()
-        private var iconTheme = theme
         private var outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
         private var cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
         private var ambientText = ""
         private var cabinText = ""
         private var shadowEnabled = true
 
-        val fixedWidth = iconSize * 2 + iconGap * 2 + groupGap + sidePadding * 2
+        val fixedWidth get() = (iconSize + iconGap) * 2 + groupGap + sidePadding * 2
         var numberSizePx: Float
             get() = textPaint.textSize
             set(size) {
@@ -406,8 +409,12 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
                 invalidate()
             }
 
-        fun setIconTheme(theme: DockIconTheme) {
-            if (iconTheme == theme) return
+        fun setIcons(theme: DockIconTheme, size: Int) {
+            if (iconTheme == theme && iconSize == size) return
+            if (iconSize != size) {
+                iconSize = size
+                requestLayout()
+            }
             iconTheme = theme
             outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
             cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
@@ -452,9 +459,8 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             val slotWidth = readingSlotWidth(textPaint)
             val scale = (width / (fixedWidth + 2f * slotWidth)).coerceAtMost(1f)
             canvas.scale(scale, scale, 0f, height / 2f)
-            textPaint.getFontMetrics(textMetrics)
             val baseline = StatusBarNumberStyle.baseline(height)
-            val iconCenterY = baseline + (textMetrics.ascent + textMetrics.descent) / 2f
+            val iconCenterY = height / 2f
             var x = sidePadding
             drawIcon(canvas, outdoorIcon, x + iconSize / 2f, iconCenterY, outdoorIconPaint)
             x += iconSize + iconGap
@@ -469,7 +475,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         private fun loadIcon(resourceId: Int): Bitmap {
             val drawable = requireNotNull(context.getDrawable(iconTheme.drawable(resourceId)))
             // 透明度遮罩保留 Android 9 上的自定义颜色和黑色阴影。
-            return Bitmap.createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ALPHA_8).apply {
+            return Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ALPHA_8).apply {
                 density = Bitmap.DENSITY_NONE
                 drawable.setBounds(0, 0, width, height)
                 drawable.draw(Canvas(this))

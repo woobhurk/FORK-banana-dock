@@ -23,8 +23,6 @@ import java.lang.ref.WeakReference
  */
 object DockPopupChrome {
 
-    private const val FADE_DURATION_MS = 180L
-
     /** 关闭时立即解除交互，重开或销毁时移除正在退场的窗口。 */
     internal class AnimatedWindow(
         private val manager: WindowManager,
@@ -64,11 +62,8 @@ object DockPopupChrome {
             manager.addView(view, params)
             interactiveView = view
             outsideDismissal = null
-            if (params.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
-                springMotion = DockMotion.Popup(view, placement.anchorCenterX).also { it.animateTo(shown = true) }
-            } else {
-                view.animate().alpha(1f).setDuration(FADE_DURATION_MS).start()
-            }
+            springMotion = DockMotion.Popup(view, placement.anchorCenterX, placement.opensBelow)
+                .also { it.animateTo(shown = true) }
             onInteractionChanged?.invoke(view, true)
         }
 
@@ -77,7 +72,7 @@ object DockPopupChrome {
             interactiveView = null
             finish()
             if (!animated || !releaseInput(view)) {
-                cancelMotion(view)
+                cancelMotion()
                 remove(view)
                 onInteractionChanged?.invoke(view, false)
                 return
@@ -92,25 +87,19 @@ object DockPopupChrome {
                     remove(view)
                 }
             }
-            val motion = springMotion
-            if (motion != null) {
-                motion.animateTo(shown = false, onEnd = complete)
-            } else {
-                view.animate().alpha(0f).setDuration(FADE_DURATION_MS).withEndAction(complete).start()
-            }
+            springMotion?.animateTo(shown = false, onEnd = complete)
         }
 
         fun finish() {
             val view = closingView ?: return
             closingView = null
-            cancelMotion(view)
+            cancelMotion()
             remove(view)
         }
 
-        private fun cancelMotion(view: View) {
-            val motion = springMotion
+        private fun cancelMotion() {
+            springMotion?.cancel()
             springMotion = null
-            if (motion != null) motion.cancel() else view.animate().cancel()
         }
 
         private fun releaseInput(view: View): Boolean {
@@ -166,6 +155,7 @@ object DockPopupChrome {
     ) {
         private val metrics = context.resources.displayMetrics
         private val screenWidth = screen.x
+        val opensBelow = (gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.TOP
         val availableWidth = (screenWidth - 2 * edge).coerceAtLeast(1)
         private val availableHeight = (screen.y - offset - edge).coerceAtLeast(1)
 

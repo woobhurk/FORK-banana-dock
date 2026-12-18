@@ -45,8 +45,8 @@ internal object DockMotion {
         }
     }
 
-    class Popup(private val view: View, private val anchorCenterX: Int?) {
-        private val offsetPx = 8f * view.resources.displayMetrics.density
+    class Popup(private val view: View, private val anchorCenterX: Int?, private val opensBelow: Boolean) {
+        private val offsetPx = (if (opensBelow) -8f else 8f) * view.resources.displayMetrics.density
         private val progress = FloatValueHolder(0f)
         private var onEnd: Runnable? = null
         private var pivotInitialized = false
@@ -93,7 +93,7 @@ internal object DockMotion {
                 pivotInitialized = true
             }
             val scale = 0.97f + 0.03f * value
-            view.pivotY = view.height.toFloat()
+            view.pivotY = if (opensBelow) 0f else view.height.toFloat()
             view.scaleX = scale
             view.scaleY = scale
             view.translationY = offsetPx * (1f - value)
