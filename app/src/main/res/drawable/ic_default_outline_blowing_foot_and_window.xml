@@ -6,25 +6,25 @@
     android:viewportHeight="64">
     <path
         android:pathData="M53.1 13 A4.6 4.6 0 1 1 43.9 13 A4.6 4.6 0 1 1 53.1 13 Z"
-        android:fillColor="#F5F5F7" />
+        android:fillColor="@color/dock_air_body_outline_palette" />
     <path
         android:pathData="M48.8 21.0 C51.2 21.0 52.8 22.8 52.5 25.6 L51.4 36.4 C51.0 40.0 48.5 42.0 44.8 42.0 H38.8 L33.5 51.4 C32.6 52.9 30.8 53.4 29.5 52.6 C28.2 51.8 27.9 50.1 28.8 48.6 L34.6 38.2 C35.6 36.4 37.0 35.6 39.1 35.6 H44.8 C45.8 35.6 46.3 35.0 46.4 34.0 L47.0 25.0 C47.1 22.6 47.7 21.0 48.8 21.0 Z"
-        android:fillColor="#F5F5F7" />
+        android:fillColor="@color/dock_air_body_outline_palette" />
     <path
         android:pathData="M41.2 50.4 H49.6 Q54.6 50.4 56.0 45.4 L58.4 33.4"
-        android:strokeColor="#F5F5F7"
+        android:strokeColor="@color/dock_air_body_outline_palette"
         android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:pathData="M6.5 13.0 Q16.5 8.8 26.5 13.0 L23.5 21.4 Q16.5 19.0 9.5 21.4 Z"
-        android:strokeColor="#64D2FF"
+        android:strokeColor="@color/dock_air_active_outline_palette"
         android:strokeWidth="2.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:pathData="M13.0 21.2 C14.8 18.6 11.2 15.6 13.0 13.0 M20.0 21.2 C21.8 18.6 18.2 15.6 20.0 13.0"
-        android:strokeColor="#64D2FF"
+        android:strokeColor="@color/dock_air_active_outline_palette"
         android:strokeWidth="2.3"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
@@ -36,7 +36,7 @@
         android:strokeLineJoin="round" />
     <path
         android:pathData="M8.5 42.5 Q14.8 43.2 21.5 50.2 M15.2 50.6 L21.8 50.8 L21.6 44.2"
-        android:strokeColor="#64D2FF"
+        android:strokeColor="@color/dock_air_active_outline_palette"
         android:strokeWidth="3.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />

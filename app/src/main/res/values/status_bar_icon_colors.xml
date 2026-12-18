@@ -7,6 +7,8 @@
     <color name="status_bar_fan_blade">#FF83E4D0</color>
     <color name="status_bar_fan_blade_alt">#FF54CFBB</color>
     <color name="status_bar_fan_hub">#FFBEFAED</color>
+    <color name="status_bar_air_body">#FFFFA38D</color>
+    <color name="status_bar_air_active">#FF44C2FF</color>
     <color name="status_bar_seat_body">#FFD5CBFF</color>
     <color name="status_bar_seat_off">#FF929CB7</color>
     <color name="status_bar_seat_vent">#FF71CAFF</color>
