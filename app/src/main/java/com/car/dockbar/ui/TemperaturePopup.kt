@@ -45,9 +45,10 @@ class TemperaturePopup(
         )
     }
 
-    private var wm: WindowManager? = null
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+        Logx.e("温度弹窗：移除失败", it)
+    }
     private var content: LinearLayout? = null
-    private var params: WindowManager.LayoutParams? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -117,7 +118,7 @@ class TemperaturePopup(
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("温度弹窗：添加失败", it)
-                    content = null
+                    dismiss(animated = false)
                 }
         }
     }
@@ -125,7 +126,6 @@ class TemperaturePopup(
     private fun buildAndShow(anchor: View?) {
         val placement = DockPopupChrome.placement(ctx, anchor)
         SCALE = placement.scale(2.5f, widthDp = 244, heightDp = 270)
-        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val isDriver = zone == ZONE_DRIVER
         isDriverZone = isDriver
 
@@ -181,8 +181,7 @@ class TemperaturePopup(
         tempScroll = tempCol
         // 滚动监听：静止判定（停止滚动即生效）+ 标记用户滚动中
         tempCol.viewTreeObserver.addOnScrollChangedListener {
-            val sc = tempScroll ?: return@addOnScrollChangedListener
-            onTempScrolled(sc.scrollY)
+            if (tempScroll === tempCol && content != null) onTempScrolled(tempCol.scrollY)
         }
         // FrameLayout 将滚动列表与固定居中的半透明高亮条分层显示。
         val wheelWrap = android.widget.FrameLayout(ctx).apply {
@@ -294,17 +293,14 @@ class TemperaturePopup(
         // 窗口参数：统一规范 —— 贴着触发图标
         val p = placement.params(card)
 
-        content = card
-        params = p
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        card.alpha = 0f
-        wm?.addView(card, p)
-        DockPopupChrome.fadeIn(card)
+        popupWindow.show(card, p)
+        content = card
 
         VehicleController.addListener(listener)
         render(VehicleController.state)
         // 打开时滚到当前温度居中
-        card.post { scrollToCurrentTemp() }
+        card.post { if (content === card) scrollToCurrentTemp() }
         resetTimer()
         Logx.d("温度弹窗：显示（${if (isDriver) "主驾" else "副驾"}）")
     }
@@ -497,30 +493,26 @@ class TemperaturePopup(
         lastRenderedTemp = current
     }
 
-    fun hide() {
+    fun hide() = dismiss(animated = true)
+
+    private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
-        val box = content ?: return
-        // ★ 立即置空：快速连点时 isShowing 能马上反映「已关」，toggle 语义才正确
-        content = null
-        params = null
+        main.removeCallbacks(scrollIdleCheck)
+        tempScroll = null
+        userScrolling = false
         acMaxButton = null
+        val box = content ?: return
+        content = null
         VehicleController.removeListener(listener)
-        DockPopupChrome.fadeOut(box) {
-            runCatching { wm?.removeViewImmediate(box) }
-                .onFailure { Logx.e("温度弹窗：移除失败", it) }
-            onDismissed?.invoke()
+        popupWindow.dismiss(box, animated) {
+            if (animated) onDismissed?.invoke()
         }
     }
 
     fun destroy() {
         main.removeCallbacksAndMessages(null)
-        val box = content
-        content = null
-        params = null
-        if (box != null) {
-            VehicleController.removeListener(listener)
-            runCatching { wm?.removeViewImmediate(box) }
-        }
+        popupWindow.finish()
+        dismiss(animated = false)
     }
 
     private fun resetTimer() {

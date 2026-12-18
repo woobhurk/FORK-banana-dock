@@ -25,9 +25,10 @@ import com.car.dockbar.vehicle.VehicleController
  */
 class SeatPopup(private val ctx: Context) {
 
-    private var wm: WindowManager? = null
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+        Logx.e("座椅弹窗：移除失败", it)
+    }
     private var content: LinearLayout? = null
-    private var params: WindowManager.LayoutParams? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -63,7 +64,7 @@ class SeatPopup(private val ctx: Context) {
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("座椅弹窗：添加失败", it)
-                    content = null
+                    dismiss(animated = false)
                 }
         }
     }
@@ -72,7 +73,6 @@ class SeatPopup(private val ctx: Context) {
         // 标题、记忆位、列名及两行控制，加上内边距和间隔，按约 204dp 自然高度缩放。
         val placement = DockPopupChrome.placement(ctx, anchor)
         SCALE = placement.scale(2.5f, widthDp = 330, heightDp = 204)
-        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
         val card = DockPopupStyle.card(ctx, SCALE, "座椅")
 
@@ -216,12 +216,9 @@ class SeatPopup(private val ctx: Context) {
         // 窗口参数：统一规范 —— 贴着触发图标
         val p = placement.params(card)
 
-        content = card
-        params = p
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        card.alpha = 0f
-        wm?.addView(card, p)
-        DockPopupChrome.fadeIn(card)
+        popupWindow.show(card, p)
+        content = card
 
         VehicleController.addListener(listener)
         // ★ 打开时先读一次当前座椅记忆位置，让对应按钮保持高亮
@@ -289,29 +286,22 @@ class SeatPopup(private val ctx: Context) {
         }
     }
 
-    fun hide() {
+    fun hide() = dismiss(animated = true)
+
+    private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
         val box = content ?: return
-        // ★ 立即置空：快速连点时 isShowing 能马上反映「已关」
         content = null
-        params = null
         VehicleController.removeListener(listener)
-        DockPopupChrome.fadeOut(box) {
-            runCatching { wm?.removeViewImmediate(box) }
-                .onFailure { Logx.e("座椅弹窗：移除失败", it) }
-            onDismissed?.invoke()
+        popupWindow.dismiss(box, animated) {
+            if (animated) onDismissed?.invoke()
         }
     }
 
     fun destroy() {
         main.removeCallbacksAndMessages(null)
-        val box = content
-        content = null
-        params = null
-        if (box != null) {
-            VehicleController.removeListener(listener)
-            runCatching { wm?.removeViewImmediate(box) }
-        }
+        popupWindow.finish()
+        dismiss(animated = false)
     }
 
     private fun resetTimer() {

@@ -54,47 +54,66 @@ object DockPopupChrome {
         lastOutsideDismissAt = SystemClock.elapsedRealtime()
     }
 
-    internal fun fadeIn(view: View) {
-        view.animate().alpha(1f).setDuration(FADE_DURATION_MS).start()
-    }
-
-    internal fun fadeOut(view: View, onEnd: Runnable) {
-        view.animate().alpha(0f).setDuration(FADE_DURATION_MS).withEndAction(onEnd).start()
-    }
-
-    /** 关闭时立即解除交互，重开或销毁时可提前移除正在淡出的窗口。 */
-    internal class AnimatedDismissal(
+    /** 关闭时立即解除交互，重开或销毁时移除正在退场的窗口。 */
+    internal class AnimatedWindow(
         private val manager: WindowManager,
         private val onRemoveFailure: (Throwable) -> Unit
     ) {
         private var closingView: View? = null
+        private var springMotion: DockMotion.Popup? = null
 
-        fun dismiss(view: View, animated: Boolean) {
+        fun show(view: View, params: WindowManager.LayoutParams) {
+            finish()
+            view.alpha = 0f
+            manager.addView(view, params)
+            if (params.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
+                springMotion = DockMotion.Popup(view).also { it.animateTo(shown = true) }
+            } else {
+                view.animate().alpha(1f).setDuration(FADE_DURATION_MS).start()
+            }
+        }
+
+        fun dismiss(view: View, animated: Boolean, onEnd: (() -> Unit)? = null) {
             finish()
             if (!animated || !releaseInput(view)) {
-                view.animate().cancel()
+                cancelMotion(view)
                 remove(view)
+                onEnd?.invoke()
                 return
             }
 
             closingView = view
-            fadeOut(view) {
+            val complete = Runnable {
                 if (closingView === view) {
                     closingView = null
+                    springMotion = null
                     remove(view)
+                    onEnd?.invoke()
                 }
+            }
+            val motion = springMotion
+            if (motion != null) {
+                motion.animateTo(shown = false, onEnd = complete)
+            } else {
+                view.animate().alpha(0f).setDuration(FADE_DURATION_MS).withEndAction(complete).start()
             }
         }
 
         fun finish() {
             val view = closingView ?: return
             closingView = null
-            view.animate().cancel()
+            cancelMotion(view)
             remove(view)
         }
 
+        private fun cancelMotion(view: View) {
+            val motion = springMotion
+            springMotion = null
+            if (motion != null) motion.cancel() else view.animate().cancel()
+        }
+
         private fun releaseInput(view: View): Boolean {
-            val params = view.layoutParams as WindowManager.LayoutParams
+            val params = view.layoutParams as? WindowManager.LayoutParams ?: return false
             params.flags = (params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) and
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH.inv()
             view.setOnTouchListener(null)

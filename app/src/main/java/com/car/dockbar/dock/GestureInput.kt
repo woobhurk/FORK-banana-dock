@@ -4,6 +4,7 @@ import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewConfiguration
+import com.car.dockbar.ui.DockMotion
 import com.car.dockbar.util.Prefs
 import kotlin.math.hypot
 
@@ -13,6 +14,7 @@ object GestureInput {
         binding: GestureBinding,
         onAction: (DockAction) -> Unit,
         onSettled: () -> Unit,
+        animatePress: Boolean = false,
     ) {
         // 无障碍点击走同一套动作；触屏手势由自定义长按计时处理。
         view.setOnClickListener(binding.tap?.let { action ->
@@ -23,6 +25,7 @@ object GestureInput {
         })
         view.isLongClickable = binding.longPress != null
         val slop = ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
+        val pressMotion = if (animatePress) DockMotion.pressFor(view) else null
         var tracking = false
         var longFired = false
         var pressed = false
@@ -34,9 +37,11 @@ object GestureInput {
                 view.drawableHotspotChanged(x, y)
                 view.isPressed = true
                 pressed = true
+                pressMotion?.setPressed(true)
             } else if (pressed) {
                 view.isPressed = false
                 pressed = false
+                pressMotion?.setPressed(false)
             }
         }
         val resolver = GestureResolver(
@@ -101,7 +106,9 @@ object GestureInput {
             override fun onViewAttachedToWindow(v: View) = Unit
             override fun onViewDetachedFromWindow(v: View) {
                 tracking = false
-                setPressed(false)
+                if (pressed) v.isPressed = false
+                pressed = false
+                pressMotion?.reset()
                 v.removeCallbacks(longRunnable)
                 resolver.onCancel()
             }

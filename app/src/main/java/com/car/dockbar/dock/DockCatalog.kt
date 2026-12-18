@@ -51,7 +51,7 @@ object DockCatalog {
             flexMinPx = widget.spec.flexMinPx,
             flexMaxPx = widget.spec.flexMaxPx,
         )
-        if (attachGestures) attach(mounted, host)
+        if (attachGestures) attach(mounted, host, animatePress = !compact)
         return mounted
     }
 
@@ -60,14 +60,14 @@ object DockCatalog {
         return if (entrySpan > 1) entrySpan.coerceIn(1, 6) else defaultSpan.coerceIn(1, 6)
     }
 
-    private fun attach(mounted: MountedEntry, host: DockHost) {
+    private fun attach(mounted: MountedEntry, host: DockHost, animatePress: Boolean) {
         val merged = GestureMaps.merge(mounted.widget.defaultGestures(), mounted.entry.gestures)
         for ((target, hit) in mounted.hits) {
             val binding = merged[target] ?: continue
             if (binding.tap == null && binding.longPress == null) continue
             GestureInput.attach(hit, binding, { action ->
                 DockActions.perform(action, hit.context, host, mounted.view, mounted.entry)
-            }, host::onGesture)
+            }, host::onGesture, animatePress = animatePress)
         }
     }
 }

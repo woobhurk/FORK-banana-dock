@@ -21,6 +21,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.core.graphics.withScale
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.dock.DockMetrics
@@ -170,6 +171,12 @@ class VolumeDockButton(
     var shownLevel: Int = 0
         private set
 
+    internal var pressScale = 1f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     init {
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         setBackgroundResource(R.drawable.bg_item_press)
@@ -181,6 +188,11 @@ class VolumeDockButton(
         icon.background = null
         addView(icon, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(level, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (pressScale == 1f) super.dispatchDraw(canvas)
+        else canvas.withScale(pressScale, pressScale, width / 2f, height / 2f) { super.dispatchDraw(this) }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -248,6 +260,12 @@ class DockValueView @JvmOverloads constructor(
     private var lastMuted = false
     private var lastUnitAccent = false
 
+    internal var pressScale = 1f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
@@ -270,6 +288,11 @@ class DockValueView @JvmOverloads constructor(
         tvUnit.alpha = 0.85f
 
         renderEmpty()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (pressScale == 1f) super.dispatchDraw(canvas)
+        else canvas.withScale(pressScale, pressScale, width / 2f, height / 2f) { super.dispatchDraw(this) }
     }
 
     fun render(main: String, sub: String?, unit: String?, unitAccent: Boolean = false, muted: Boolean = false) {

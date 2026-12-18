@@ -36,8 +36,7 @@ class AppDrawerPopup(
         const val LABEL_SIZE_SP = 11f
     }
 
-    private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val dismissal = DockPopupChrome.AnimatedDismissal(windowManager) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(context.getSystemService(WindowManager::class.java)) {
         Logx.e("快捷应用面板：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -65,7 +64,6 @@ class AppDrawerPopup(
             dismiss()
             return
         }
-        dismissal.finish()
         val placement = DockPopupChrome.placement(context, anchor)
         scale = placement.scale(2f, widthDp = WIDTH_DP, heightDp = 190)
         val view = buildContent()
@@ -73,11 +71,9 @@ class AppDrawerPopup(
         view.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { dismiss() } }
         val params = placement.params(view, dp(WIDTH_DP))
         runCatching {
-            view.alpha = 0f
-            windowManager.addView(view, params)
+            popupWindow.show(view, params)
             content = view
             isShowing = true
-            DockPopupChrome.fadeIn(view)
         }.onFailure {
             Logx.e("应用面板显示失败：${it.javaClass.simpleName} ${it.message}", it)
         }
@@ -86,7 +82,7 @@ class AppDrawerPopup(
     fun dismiss() = dismiss(animated = true)
 
     internal fun destroy() {
-        dismissal.finish()
+        popupWindow.finish()
         dismiss(animated = false)
     }
 
@@ -98,7 +94,7 @@ class AppDrawerPopup(
         dragTo = -1
         gridHost = null
         for (i in slotViews.indices) slotViews[i] = null
-        dismissal.dismiss(view, animated)
+        popupWindow.dismiss(view, animated)
         onDismissed?.invoke()
     }
 

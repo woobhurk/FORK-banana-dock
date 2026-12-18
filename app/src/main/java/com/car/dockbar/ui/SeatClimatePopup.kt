@@ -33,8 +33,7 @@ internal class SeatClimatePopup(
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
     private val choices = ArrayList<Choice>(14)
-    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val dismissal = DockPopupChrome.AnimatedDismissal(wm) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
         Logx.e("座椅加热／通风弹窗：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -58,7 +57,6 @@ internal class SeatClimatePopup(
                 resetTimer()
                 return@post
             }
-            dismissal.finish()
             runCatching { buildAndShow(anchor) }.onFailure {
                 hide(animated = false)
                 choices.clear()
@@ -81,10 +79,8 @@ internal class SeatClimatePopup(
         card.addView(columns)
         card.setOnTouchListener { _, event -> DockPopupChrome.onOutsideTouch(event) { hide() } }
         val params = placement.params(card)
-        card.alpha = 0f
-        wm.addView(card, params)
+        popupWindow.show(card, params)
         content = card
-        DockPopupChrome.fadeIn(card)
         VehicleController.addListener(listener)
         VehicleController.setSeatClimatePopupVisible(ctx, this, true)
         resetTimer()
@@ -176,14 +172,14 @@ internal class SeatClimatePopup(
         choices.clear()
         VehicleController.removeListener(listener)
         VehicleController.setSeatClimatePopupVisible(ctx, this, false)
-        dismissal.dismiss(card, animated)
+        popupWindow.dismiss(card, animated)
         onDismissed?.invoke()
     }
 
     fun destroy() {
         destroyed = true
         onDismissed = null
-        dismissal.finish()
+        popupWindow.finish()
         hide(animated = false)
     }
 

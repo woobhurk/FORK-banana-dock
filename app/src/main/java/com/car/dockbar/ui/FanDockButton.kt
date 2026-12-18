@@ -36,6 +36,12 @@ internal class FanDockButton(
     private var shownLevel = "0"
     private var auto = false
 
+    var pressScale = 1f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     init {
         setBackgroundResource(R.drawable.bg_item_press)
         isClickable = true
@@ -76,7 +82,7 @@ internal class FanDockButton(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val size = minOf(iconPx, width, height).toFloat()
+        val size = minOf(iconPx, width, height) * pressScale
         if (size <= 0f) return
         val saved = canvas.save()
         canvas.translate((width - size) / 2f, (height - size) / 2f)

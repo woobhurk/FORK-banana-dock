@@ -34,8 +34,9 @@ internal class VolumePopup(
     private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
 ) {
 
-    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val dismissal = DockPopupChrome.AnimatedDismissal(wm) { Logx.e("音量面板：移除失败", it) }
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+        Logx.e("音量面板：移除失败", it)
+    }
     private var content: LinearLayout? = null
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -68,7 +69,6 @@ internal class VolumePopup(
                 return@post
             }
             if (DockPopupChrome.shouldSuppressShow()) return@post
-            dismissal.finish()
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("音量面板：添加失败", it)
@@ -82,13 +82,13 @@ internal class VolumePopup(
         VolumeEvents.removeListener(volumeListener)
         val box = content ?: return
         content = null
-        dismissal.dismiss(box, animated)
+        popupWindow.dismiss(box, animated)
         onDismissed?.invoke()
     }
 
     fun destroy() {
         onDismissed = null
-        dismissal.finish()
+        popupWindow.finish()
         hide(animated = false)
     }
 
@@ -108,10 +108,8 @@ internal class VolumePopup(
 
         val p = placement.params(card)
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        card.alpha = 0f
-        wm.addView(card, p)
+        popupWindow.show(card, p)
         content = card
-        DockPopupChrome.fadeIn(card)
         render()
         main.postDelayed(refreshRunnable, 500L)
         resetTimer()

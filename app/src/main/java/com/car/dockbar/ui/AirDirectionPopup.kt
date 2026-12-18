@@ -22,8 +22,9 @@ internal class AirDirectionPopup(
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
     private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
 ) {
-    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val dismissal = DockPopupChrome.AnimatedDismissal(wm) { Logx.e("AirDirection：移除失败", it) }
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+        Logx.e("AirDirection：移除失败", it)
+    }
     private var content: LinearLayout? = null
 
     private val main = Handler(Looper.getMainLooper())
@@ -50,7 +51,6 @@ internal class AirDirectionPopup(
                 resetTimer()
                 return@post
             }
-            dismissal.finish()
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("AirDirection：添加失败", it)
@@ -94,10 +94,8 @@ internal class AirDirectionPopup(
 
         // 点击面板外部（FLAG_WATCH_OUTSIDE_TOUCH）立即关闭（统一规范）
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        card.alpha = 0f
-        wm.addView(card, p)
+        popupWindow.show(card, p)
         content = card
-        DockPopupChrome.fadeIn(card)
 
         VehicleController.addListener(listener)
         resetTimer()
@@ -144,13 +142,13 @@ internal class AirDirectionPopup(
         btnDefrost = null
         if (box == null) return
         VehicleController.removeListener(listener)
-        dismissal.dismiss(box, animated)
+        popupWindow.dismiss(box, animated)
         onDismissed?.invoke()
     }
 
     fun destroy() {
         onDismissed = null
-        dismissal.finish()
+        popupWindow.finish()
         hide(animated = false)
     }
 

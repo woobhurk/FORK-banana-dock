@@ -27,9 +27,10 @@ import com.car.dockbar.vehicle.VehicleController
  */
 class HvacControlPopup(private val ctx: Context) {
 
-    private var wm: WindowManager? = null
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+        Logx.e("HvacControl：移除失败", it)
+    }
     private var content: LinearLayout? = null
-    private var params: WindowManager.LayoutParams? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -73,14 +74,12 @@ class HvacControlPopup(private val ctx: Context) {
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("HvacControl：添加失败", it)
-                    content = null
+                    dismiss(animated = false)
                 }
         }
     }
 
     private fun buildAndShow(anchor: View?) {
-        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-
         val card = DockPopupStyle.card(ctx, 1f, "空调控制")
 
         // 主驾温度行
@@ -165,13 +164,10 @@ class HvacControlPopup(private val ctx: Context) {
         // --- 窗口参数：统一规范 —— 贴着触发图标（DockPopupChrome 负责位置 + flags）---
         val p = DockPopupChrome.placement(ctx, anchor).params(card)
 
-        content = card
-        params = p
         // 点击面板外部（FLAG_WATCH_OUTSIDE_TOUCH）立即关闭（统一规范）
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        card.alpha = 0f
-        wm?.addView(card, p)
-        DockPopupChrome.fadeIn(card)
+        popupWindow.show(card, p)
+        content = card
 
         // 订阅车控状态，实时刷新数值
         VehicleController.addListener(listener)
@@ -200,33 +196,23 @@ class HvacControlPopup(private val ctx: Context) {
         btnHeat?.setPopupSelected(st.seatHeat > 0)
     }
 
-    /** 淡出并移除窗口 */
-    fun hide() {
+    fun hide() = dismiss(animated = true)
+
+    private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
         val box = content ?: return
+        content = null
         VehicleController.removeListener(listener)
-        DockPopupChrome.fadeOut(box) {
-            runCatching { wm?.removeViewImmediate(box) }
-                .onFailure { Logx.e("HvacControl：移除失败", it) }
-            if (content === box) {
-                content = null
-                params = null
-            }
-            onDismissed?.invoke()
+        popupWindow.dismiss(box, animated) {
+            if (animated) onDismissed?.invoke()
         }
     }
 
     /** 取消待打开的弹窗并立即移除窗口。 */
     fun destroy() {
         main.removeCallbacksAndMessages(null)
-        val box = content
-        content = null
-        params = null
-        if (box != null) {
-            box.animate().cancel()
-            VehicleController.removeListener(listener)
-            runCatching { wm?.removeViewImmediate(box) }
-        }
+        popupWindow.finish()
+        dismiss(animated = false)
     }
 
     // =====================================================================
