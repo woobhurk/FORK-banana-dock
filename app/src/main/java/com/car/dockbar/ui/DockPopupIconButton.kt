@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.util.Prefs
 
 /** 弹窗图标按钮：保留关键数值，并用选中边框补充颜色反馈。 */
@@ -16,9 +17,9 @@ internal class DockPopupIconButton(
     description: String,
     caption: String = "",
     private val preserveIconColors: Boolean = false,
-    maxIconSizePx: Int? = null
-): LinearLayout(context) {
-    private val iconTheme = Prefs.dockIconTheme(context)
+    maxIconSizePx: Int? = null,
+    private val iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
+) : LinearLayout(context) {
     private val image = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

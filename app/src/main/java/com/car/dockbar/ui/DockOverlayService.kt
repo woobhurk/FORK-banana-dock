@@ -1106,10 +1106,7 @@ class DockOverlayService : Service() {
             it.onDismissed = { stateMachine?.onUserIdle() }
             airDirPop = it
         }
-        // ★ toggle：开着就关（快速连点不会「出不来」）
-        // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-        if (pop.isShowing) pop.hide() else if (!DockPopupChrome.shouldSuppressShow()) pop.show(anchor)
-        else Logx.d("风向弹窗：刚被点外面关掉，忽略本次点击")
+        pop.toggle(anchor)
         if (stateMachine?.state == DockState.HIDDEN) {
             stateMachine?.requestTempShow(5000L)
         }

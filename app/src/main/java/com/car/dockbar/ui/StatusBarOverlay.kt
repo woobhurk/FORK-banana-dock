@@ -51,6 +51,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     private var temperature: BarWindow? = null
     private var buttons: ButtonStrip? = null
     private var volumePopup: VolumePopup? = null
+    private var airDirectionPopup: AirDirectionPopup? = null
     private var seatPopup: SeatClimatePopup? = null
     private var observingVolume = false
     private val measurementPaint = StatusBarNumberStyle.paint(service)
@@ -97,6 +98,11 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             when (popup) {
                 "volume" -> {
                     val panel = volumePopup ?: VolumePopup(service, theme, WINDOW_TYPE).also { volumePopup = it }
+                    panel.toggle(anchor)
+                }
+                "airDirection" -> {
+                    val panel = airDirectionPopup ?: AirDirectionPopup(service, theme, WINDOW_TYPE)
+                        .also { airDirectionPopup = it }
                     panel.toggle(anchor)
                 }
                 "seatClimate" -> {
@@ -162,8 +168,9 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         if (screen.x <= 0 || screen.y <= 0) return
         val height = statusBarHeightPx().coerceIn(1, screen.y)
         val heightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
-        val iconPx = minOf(dp(28), height * 4 / 5, screen.x / 8).coerceAtLeast(1)
         val items = enabledButtons.filter { it != StatusBarItem.VENT || VehicleController.state.seatVentVisible(driver = true) }
+        // 窄屏为温度组和档位读数留出空间，图标间距随图标尺寸收敛。
+        val iconPx = minOf(dp(28), height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
         val strip = buttonStrip(ButtonSpec(items, iconPx, theme))
         val showVolume = StatusBarItem.VOLUME in items
         if (strip != null) {
@@ -248,8 +255,16 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         if (spec.items.isEmpty()) return null
 
         val dividerWidth = dp(1).coerceAtLeast(1)
-        val dividerInset = StatusBarShadow.radiusPx(service)
-        val divider = ShapeDrawable(RectShape()).apply {
+        val extraPadding = (spec.iconPx / 5f).roundToInt()
+        val startPadding = StatusBarShadow.radiusPx(service) + extraPadding
+        val divider = ShapeDrawable(object : RectShape() {
+            override fun draw(canvas: Canvas, paint: Paint) {
+                val bounds = rect()
+                // 只画原有分割线居中的三分之一，保持线宽与阴影设置。
+                val inset = bounds.height() / 3f
+                canvas.drawRect(bounds.left, bounds.top + inset, bounds.right, bounds.bottom - inset, paint)
+            }
+        }).apply {
             intrinsicWidth = dividerWidth
             intrinsicHeight = 1
             paint.color = 0x66FFFFFF
@@ -258,25 +273,27 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             isBaselineAligned = false
-            // 首条分割线的阴影需要靠左留白，关闭阴影时也保持相同布局。
-            setPadding(dividerInset, 0, 0, 0)
+            setPadding(startPadding, 0, 0, 0)
             dividerDrawable = divider
             dividerPadding = dp(6)
             showDividers = LinearLayout.SHOW_DIVIDER_BEGINNING or LinearLayout.SHOW_DIVIDER_MIDDLE
         }
-        val iconSlotWidth = DockMetrics.compactSizePx(DockMetrics.SLOT_FIXED_PX, spec.iconPx)
+        val iconSlotWidth = DockMetrics.compactSizePx(DockMetrics.SLOT_FIXED_PX, spec.iconPx) + 2 * extraPadding
         val entries = spec.items.map { item ->
             val widget = requireNotNull(item.widget)
             val entry = DockEntry("status_${item.id}", "builtin", widget.action, item.title, span = widget.span)
             DockCatalog.mount(
                 service, entry, host, attachGestures = true, iconPx = spec.iconPx, iconTheme = spec.theme, compact = true,
             ).also {
-                val width = if (it.view is StatusBarValueButton) LinearLayout.LayoutParams.WRAP_CONTENT else iconSlotWidth
+                val width = if (it.view is StatusBarValueButton) {
+                    it.view.setPadding(extraPadding, 0, extraPadding, 0)
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                } else iconSlotWidth
                 bar.addView(it.view, LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.MATCH_PARENT))
             }
         }
         val readouts = entries.mapNotNull { it.view as? StatusBarValueButton }
-        val fixedWidth = dividerInset + entries.size * dividerWidth + (entries.size - readouts.size) * iconSlotWidth +
+        val fixedWidth = startPadding + entries.size * dividerWidth + (entries.size - readouts.size) * iconSlotWidth +
             readouts.sumOf(StatusBarValueButton::fixedWidth)
         return ButtonStrip(spec, BarWindow(bar, touchable = true), divider, entries, readouts, fixedWidth).also { buttons = it }
     }
@@ -296,6 +313,8 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     private fun closePopups() {
         volumePopup?.destroy()
         volumePopup = null
+        airDirectionPopup?.destroy()
+        airDirectionPopup = null
         seatPopup?.destroy()
         seatPopup = null
     }

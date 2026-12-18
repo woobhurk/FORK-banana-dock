@@ -1,7 +1,10 @@
 package com.car.dockbar.ui
 
+import android.content.ClipData
 import android.content.res.Configuration
+import android.view.DragEvent
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -12,6 +15,7 @@ import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.appcompat.widget.AppCompatRadioButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.model.StatusBarItem
@@ -44,7 +48,9 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
                 val left = column()
                 val right = column()
                 root.addView(settingsColumns(activity, left, right), params())
-                card(left, "按钮显示与顺序", "勾选要显示的按钮。车内外温度作为一组固定在首位。")
+                card(left, "显示位置", "以 1920 × 1080 屏幕左上角为原点，位置仅保存在本机。")
+                    .addView(positionRows, params(8))
+                card(left, "按钮显示与顺序", "勾选要显示的按钮，长按一行拖动排序。车内外温度固定在首位。")
                     .addView(buttonRows, params(8))
                 val appearance = card(right, "外观", "图标主题可跟随 Dock，也可单独设置。")
                 appearance.addView(themeChoices, params(8))
@@ -56,8 +62,6 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
                         refreshOverlay()
                     }
                 }
-                card(right, "显示位置", "以 1920 × 1080 屏幕左上角为原点，位置仅保存在本机。")
-                    .addView(positionRows, params(8))
             }
         }.build()
         showButtonRows()
@@ -75,8 +79,11 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
         val hidden = Prefs.statusBarHidden(this)
         for ((index, item) in order.withIndex()) {
             val fixed = item == StatusBarItem.TEMPERATURE
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(AppCompatCheckBox(this).apply {
+            val row = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                tag = item
+            }
+            val checkbox = AppCompatCheckBox(this).apply {
                 text = if (fixed) "${item.title}（固定）" else item.title
                 textSize = 16f
                 minimumHeight = dp(48)
@@ -84,38 +91,68 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
                 supportButtonTintList = ContextCompat.getColorStateList(context, R.color.settings_choice_tint)
                 isChecked = item !in hidden
                 isEnabled = !fixed
-                if (!fixed) setOnCheckedChangeListener { _, checked ->
-                    val current = Prefs.statusBarHidden(context)
-                    Prefs.setStatusBarHidden(context, if (checked) current - item else current + item)
-                    refreshOverlay()
+                if (!fixed) {
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_settings_drag_handle, 0)
+                    setPaddingRelative(paddingStart, paddingTop, dp(8), paddingBottom)
+                    setOnCheckedChangeListener { _, checked ->
+                        val current = Prefs.statusBarHidden(context)
+                        Prefs.setStatusBarHidden(context, if (checked) current - item else current + item)
+                        refreshOverlay()
+                    }
                 }
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            }
+            row.addView(checkbox, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             if (!fixed) {
-                row.addView(moveButton(item, -1).apply { isEnabled = index > 1 })
-                row.addView(moveButton(item, 1).apply { isEnabled = index < order.lastIndex })
+                attachButtonDrag(row, checkbox, item)
+                if (index > 1) ViewCompat.addAccessibilityAction(checkbox, "上移") { _, _ ->
+                    moveButton(item, order[index - 1])
+                }
+                if (index < order.lastIndex) ViewCompat.addAccessibilityAction(checkbox, "下移") { _, _ ->
+                    moveButton(item, order[index + 1])
+                }
             }
             buttonRows.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
     }
 
-    private fun moveButton(item: StatusBarItem, delta: Int): Button {
-        val label = if (delta < 0) "上移" else "下移"
-        return secondaryButton(label) {
-            val order = Prefs.statusBarOrder(this).toMutableList()
-            val from = order.indexOf(item)
-            val to = from + delta
-            if (from <= 0 || to !in 1..order.lastIndex) return@secondaryButton
-            order.add(to, order.removeAt(from))
-            Prefs.setStatusBarOrder(this, order)
-            refreshOverlay()
-            showButtonRows()
-        }.apply {
-            contentDescription = "$label${item.title}"
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(4) }
-            minWidth = dp(48)
-            minimumWidth = dp(48)
-            setPadding(dp(6), 0, dp(6), 0)
+    private fun attachButtonDrag(row: View, checkbox: View, item: StatusBarItem) {
+        DockDragLongPress.attach(checkbox) { _, _ ->
+            val data = ClipData.newPlainText("status-bar-item", item.id)
+            if (checkbox.startDragAndDrop(data, View.DragShadowBuilder(row), row, 0)) {
+                checkbox.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
         }
+        row.setOnDragListener { _, event ->
+            val source = event.localState as? View ?: return@setOnDragListener false
+            when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> source.parent === buttonRows && source !== row
+                DragEvent.ACTION_DRAG_ENTERED -> {
+                    row.setBackgroundResource(R.drawable.bg_settings_choice_selected)
+                    true
+                }
+                DragEvent.ACTION_DRAG_EXITED, DragEvent.ACTION_DRAG_ENDED -> {
+                    row.background = null
+                    true
+                }
+                DragEvent.ACTION_DROP -> {
+                    val dragged = source.tag as? StatusBarItem
+                    source.parent === buttonRows && dragged != null && moveButton(dragged, item)
+                }
+                else -> true
+            }
+        }
+    }
+
+    private fun moveButton(item: StatusBarItem, target: StatusBarItem): Boolean {
+        val order = Prefs.statusBarOrder(this).toMutableList()
+        val from = order.indexOf(item)
+        val to = order.indexOf(target)
+        if (from <= 0 || to <= 0 || from == to) return false
+        order.add(to, order.removeAt(from))
+        Prefs.setStatusBarOrder(this, order)
+        refreshOverlay()
+        showButtonRows()
+        return true
     }
 
     private fun buildThemeChoices() {

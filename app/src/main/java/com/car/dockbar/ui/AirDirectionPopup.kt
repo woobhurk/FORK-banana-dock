@@ -8,24 +8,23 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.util.Logx
+import com.car.dockbar.util.Prefs
 import com.car.dockbar.vehicle.VehicleController
 
 /**
- * 风向独立开关小弹窗 —— 点击 Dock 上的「风向」按钮弹出。
- *
- * 与 [HvacControlPopup] 同一套 WindowManager 方案，但更小、更轻：
- *  - 三个独立开关：吹脸 / 吹脚 / 吹前挡，每个单独开 / 关（位掩码组合，至少保留一项）
- *  - 按钮仅展示对应风向图标，与 Dock 主栏共用矢量资源。
- *  - 5 秒自动消失；点击面板外部立即关闭（统一规范 [DockPopupChrome]，无 × 按钮）
- *  - 位置贴着触发它的「风向」图标
- *  - 订阅 [VehicleController] 状态，开关实时反映当前风向组合
+ * Dock 与状态栏共用的风向弹窗，长按风向图标打开。
+ * 吹前挡、吹脸、吹脚可组合，至少保留一项；面板贴近触发图标，5 秒无操作收起。
  */
-class AirDirectionPopup(private val ctx: Context) {
-
-    private var wm: WindowManager? = null
+internal class AirDirectionPopup(
+    private val ctx: Context,
+    private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
+    private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+) {
+    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val dismissal = DockPopupChrome.AnimatedDismissal(wm) { Logx.e("AirDirection：移除失败", it) }
     private var content: LinearLayout? = null
-    private var params: WindowManager.LayoutParams? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -38,37 +37,32 @@ class AirDirectionPopup(private val ctx: Context) {
 
     var onDismissed: (() -> Unit)? = null
 
-    val isShowing: Boolean
-        get() = content != null
+    private val listener: (VehicleController.State) -> Unit = { render(it.airDirection) }
 
-    private val listener: (VehicleController.State) -> Unit = { st ->
-        main.post { render(st.airDirection) }
+    fun toggle(anchor: View?) {
+        if (content != null) hide() else show(anchor)
     }
 
-    /**
-     * @param anchor 触发弹窗的 Dock「风向」图标，用于把面板贴在它附近
-     */
-    fun show(anchor: View? = null) {
+    private fun show(anchor: View?) {
         main.post {
-            // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
             if (DockPopupChrome.shouldSuppressShow()) return@post
             if (content != null) {
                 resetTimer()
                 return@post
             }
+            dismissal.finish()
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("AirDirection：添加失败", it)
-                    content = null
+                    hide(animated = false)
                 }
         }
     }
 
     private fun buildAndShow(anchor: View?) {
         // 按图标、标题和三行按钮的自然高度限制紧凑窗口。
-        val placement = DockPopupChrome.placement(ctx, anchor)
+        val placement = DockPopupChrome.placement(ctx, anchor, windowType)
         scale = placement.scale(2f, widthDp = 90, heightDp = 230)
-        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
         val card = DockPopupStyle.card(ctx, scale, "风向")
 
@@ -98,16 +92,14 @@ class AirDirectionPopup(private val ctx: Context) {
         // 窗口参数：统一规范 —— 贴着触发图标（DockPopupChrome 负责位置 + flags）
         val p = placement.params(card)
 
-        content = card
-        params = p
         // 点击面板外部（FLAG_WATCH_OUTSIDE_TOUCH）立即关闭（统一规范）
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
         card.alpha = 0f
-        wm?.addView(card, p)
+        wm.addView(card, p)
+        content = card
         DockPopupChrome.fadeIn(card)
 
         VehicleController.addListener(listener)
-        render(VehicleController.state.airDirection)
         resetTimer()
         Logx.d("AirDirection：显示（3 个独立风向开关）")
     }
@@ -142,29 +134,24 @@ class AirDirectionPopup(private val ctx: Context) {
             setActive(defrost)
         }
     }
-    fun hide() {
-        main.removeCallbacks(dismissRunnable)
-        val box = content ?: return
-        // ★ 立即置空：快速连点时 isShowing 能马上反映「已关」
-        content = null
-        params = null
-        VehicleController.removeListener(listener)
-        DockPopupChrome.fadeOut(box) {
-            runCatching { wm?.removeViewImmediate(box) }
-                .onFailure { Logx.e("AirDirection：移除失败", it) }
-            onDismissed?.invoke()
-        }
-    }
 
-    fun destroy() {
+    private fun hide(animated: Boolean = true) {
         main.removeCallbacksAndMessages(null)
         val box = content
         content = null
-        params = null
-        if (box != null) {
-            VehicleController.removeListener(listener)
-            runCatching { wm?.removeViewImmediate(box) }
-        }
+        btnFace = null
+        btnFoot = null
+        btnDefrost = null
+        if (box == null) return
+        VehicleController.removeListener(listener)
+        dismissal.dismiss(box, animated)
+        onDismissed?.invoke()
+    }
+
+    fun destroy() {
+        onDismissed = null
+        dismissal.finish()
+        hide(animated = false)
     }
 
     // =====================================================================
@@ -177,7 +164,9 @@ class AirDirectionPopup(private val ctx: Context) {
     }
 
     private fun makeIconBtn(iconRes: Int, description: String) =
-        DockPopupIconButton(ctx, scale, iconRes, description, preserveIconColors = true, maxIconSizePx = dp(40)).apply {
+        DockPopupIconButton(
+            ctx, scale, iconRes, description, preserveIconColors = true, maxIconSizePx = dp(40), iconTheme = iconTheme,
+        ).apply {
             // 保留原风向按钮的触控区，只更换状态背景。
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }

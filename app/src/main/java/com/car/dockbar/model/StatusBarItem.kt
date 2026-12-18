@@ -5,8 +5,9 @@ import org.json.JSONArray
 internal enum class StatusBarItem(val id: String, val title: String, val widget: Builtin? = null) {
     TEMPERATURE("temperature", "车内外温度"),
     VOLUME("volume", "音量", Builtin.VOLUME),
-    VENT("vent", "座椅通风", Builtin.VENT),
-    FAN("fan", "风量", Builtin.FAN_COMBO);
+    FAN("fan", "风量", Builtin.FAN_COMBO),
+    AIR("air", "风向", Builtin.AIR),
+    VENT("vent", "座椅通风", Builtin.VENT);
 
     companion object {
         fun order(items: List<StatusBarItem>): List<StatusBarItem> =

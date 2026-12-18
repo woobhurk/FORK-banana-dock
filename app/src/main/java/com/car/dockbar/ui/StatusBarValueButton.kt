@@ -65,8 +65,9 @@ internal class StatusBarValueButton(
     private val gap = resources.displayMetrics.density.roundToInt().coerceAtLeast(1)
     private var reading = "0"
     private var shadowEnabled = true
-    private val readingX = sidePadding + iconPx + gap
-    val fixedWidth = readingX + sidePadding
+    private val iconX get() = paddingLeft + sidePadding
+    private val readingX get() = iconX + iconPx + gap
+    val fixedWidth get() = readingX + sidePadding + paddingRight
 
     var numberSizePx: Float
         get() = textPaint.textSize
@@ -122,7 +123,7 @@ internal class StatusBarValueButton(
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        icon.layout(sidePadding, 0, sidePadding + iconPx, height)
+        icon.layout(iconX, 0, iconX + iconPx, height)
     }
 
     override fun onDraw(canvas: Canvas) {

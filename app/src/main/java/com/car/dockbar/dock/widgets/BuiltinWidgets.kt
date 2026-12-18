@@ -107,7 +107,7 @@ private fun iconWidget(
     override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
         val view = DockIconView(
             ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha, iconTheme,
-            statusBarColors = compact && bindKind == BindKind.VENT,
+            statusBarColors = compact && (bindKind == BindKind.VENT || bindKind == BindKind.AIR),
         )
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
     }
