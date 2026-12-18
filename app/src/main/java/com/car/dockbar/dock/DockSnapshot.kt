@@ -35,7 +35,7 @@ data class DockSnapshot(
 )
 
 object DockSnapshots {
-    fun capture(ctx: Context, darkIcons: Boolean, preview: Boolean = false): DockSnapshot {
+    fun capture(ctx: Context, darkIcons: Boolean, preview: Boolean = false, includeVolume: Boolean = true): DockSnapshot {
         val state = VehicleController.state
         val media = MediaBridge.info
         return DockSnapshot(
@@ -52,7 +52,7 @@ object DockSnapshots {
             seatHeat = state.seatHeat,
             steeringHeat = state.steeringHeat,
             darkIcons = darkIcons,
-            volumeLevel = CabinVolume.cachedMediaLevel(ctx).value,
+            volumeLevel = if (includeVolume) CabinVolume.cachedMediaLevel(ctx).value else 0,
             lyricOn = LyricOverlayService.alive && LyricOverlayService.attached,
             mediaHasSession = media.hasSession,
             mediaTitle = media.title,

@@ -23,7 +23,7 @@ class ForegroundAppService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private var pendingPkg: String? = null
     private val commitPending = Runnable { commitForeground() }
-    private val statusBarTemperatureOverlay by lazy { StatusBarTemperatureOverlay(this) }
+    private val statusBarOverlay by lazy { StatusBarOverlay(this) }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -40,7 +40,7 @@ class ForegroundAppService : AccessibilityService() {
         }.getOrDefault(false)
         serviceInfo = info
         AccessibilityKeep.restore(this)
-        statusBarTemperatureOverlay.start()
+        statusBarOverlay.start()
         Logx.d(
             "前台应用检测：无障碍服务已连接，可读窗口=" +
                 "${info.canRetrieveWindowContent} 可回放手势=$gestures"
@@ -48,7 +48,7 @@ class ForegroundAppService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        statusBarTemperatureOverlay.stop()
+        statusBarOverlay.stop()
         main.removeCallbacks(commitPending)
         if (instance === this) instance = null
         super.onDestroy()
@@ -56,8 +56,10 @@ class ForegroundAppService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        statusBarTemperatureOverlay.onConfigurationChanged()
+        statusBarOverlay.onConfigurationChanged()
     }
+
+    internal fun refreshStatusBarSettings() = statusBarOverlay.reloadSettings()
 
     /** 将延伸区单击转发给下层应用；调用前需禁用本窗口的触摸接收，避免事件落回本窗口。 */
     fun tap(x: Float, y: Float): Boolean {

@@ -34,7 +34,7 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 | 外观与风格页面 | `ui/AppearanceSettingsPage.kt`、`ui/AppearanceSettingsLayout.kt` |
 | Dock 图标管理页面 | `ui/IconsSettingsPage.kt`、`ui/IconsSettingsLayout.kt`、`DockEntriesActivity.kt` |
 | 歌词悬浮窗页面 | `ui/LyricsSettingsPage.kt` |
-| 状态栏温度设置与悬浮窗 | `ui/StatusBarTemperatureSettingsPage.kt`、`ui/StatusBarTemperatureOverlay.kt` |
+| 状态栏设置、悬浮窗与按钮顺序 | `ui/StatusBarSettingsPage.kt`、`ui/StatusBarOverlay.kt`、`model/StatusBarItem.kt` |
 | 隐藏 Dock 应用（黑名单）页面 | `ui/ResidentSettingsPage.kt` |
 | 诊断与日志页面 | `ui/LogsSettingsPage.kt`、`ui/LogsSettingsLayout.kt` |
 | Dock 条目模型与默认布局 | `model/DockEntry.kt` |
@@ -70,7 +70,7 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 `MainActivity.pageSpecs` 按以下顺序注册左侧导航。
 
 - 个性化设置：悬浮 Dock 栏、外观与风格、Dock 图标管理、隐藏 Dock 应用。
-- 小工具设置：歌词悬浮窗、状态栏温度。
+- 小工具设置：歌词悬浮窗、状态栏。
 - 高级设置：配置备份、诊断与日志。
 
 `MainActivity` 先创建左侧导航和目标页，普通入口默认显示「悬浮 Dock 栏」。`SettingsPageRegistry` 在首次进入页面时构建并挂载其控件，同一设置窗口内复用已创建的页面。诊断导出结果注册与 Dock、歌词等服务恢复由宿主管理，不依赖提前创建对应页面。
@@ -83,7 +83,15 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 
 歌词悬浮窗页标题横跨双列：左列为「窗口与运行」和「歌词来源」，右列为「显示效果」。
 
-状态栏温度页提供左右、上下两条位置滑杆，以 1920 × 1080 屏幕左上角为原点，分别覆盖 0–1919 px 和 0–1079 px。坐标按实际屏幕尺寸换算，并限制在能完整显示温度标签的区域内。调节立即保存到本机，温度标签可见时同步移动。点击「重置位置」清除本机保存的 X、Y 坐标，同步更新滑杆和可见的温度标签：横向按屏幕尺寸估算到原厂时钟右侧，纵向贴顶。
+状态栏默认依次显示车内外温度、音量、座椅通风和风量。车外／车内温度固定为首位的一组；其他按钮可通过勾选控制显隐、用上移／下移调整顺序。每两个可见条目之间有一条分隔线，两个温度之间不加分隔线。
+
+音量显示媒体档位，短按打开音量面板；座椅通风短按切换主驾通风，长按打开主副驾加热／通风面板。风量显示档位和 AUTO 标记，只保留中央风扇按钮：短按切换手动／AUTO，长按打开车机空调。两处界面共用 Dock 的动作、长按时长和状态显示逻辑；车机明确报告主驾座椅通风不可用时隐藏该按钮，不影响已保存的排列。状态栏面板打开在锚点上、下方空间较大的一侧。
+
+状态栏默认跟随 Dock 图标主题，也可单独选择实心、空心或简洁。音量、座椅通风和风量复用所选主题的 Dock 矢量轮廓，通过独立的状态栏配色区分：音量用暖金色，座椅用淡紫色并以蓝色／橙色表示通风／加热档位，风量用青绿色。音量与风量的白色大数字紧邻图标右侧，与车内外温度同字号、同基线；风量的 AUTO 标记保留在图标上。Dock 的图标颜色和角标布局独立于状态栏。
+
+状态栏各项按可显示的数值范围紧凑定宽，车内外温度各自保留可容纳负号和一位小数的数值槽。音量按挂载时系统支持的档位位数定宽，风量仅预留一位档位或未知标记所需的宽度。读数变化不移动图标、按钮和分隔线；超出预留的读数在原槽内横向收紧。
+
+左右、上下位置滑杆以 1920 × 1080 屏幕左上角为原点，分别覆盖 0–1919 px 和 0–1079 px，按实际屏幕尺寸换算并限制在可完整显示状态栏的区域内。调节立即保存到本机。点击「恢复状态栏默认设置」复位顺序、显隐、图标主题和位置，默认位于原厂时钟右侧并贴顶。
 
 当前宿主保留的布局约束：
 
@@ -94,7 +102,7 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 - Dock 固定贴屏幕底部。默认窗口宽 1920 px、高 128 px，屏幕高度配置默认为 1080 px，底部距边默认为 0 px。
 - Dock 默认圆角为 0px，配置键为 `corner_radius_px_square`。
 - 主栏按压高亮使用 `res/drawable/bg_item_press.xml`；圆角弹窗控件使用独立的按压反馈。
-- 「外观与风格 → Dock 图标主题」提供「默认：实心」、「默认：空心」和「默认：简洁」，默认「默认：实心」。三套主题都展示返回桌面、快捷应用、音量、风量和座椅设置样例，使用与 Dock 相同的图标资源。点击主题立即保存，主栏和可见的状态栏温度图标立即刷新，打开的 Dock 弹窗收起。编辑预览、候选内置控件、自带弹窗和快捷应用空槽也使用所选主题。
+- 「外观与风格 → Dock 图标主题」提供「默认：实心」、「默认：空心」和「默认：简洁」，默认「默认：实心」。三套主题都展示返回桌面、快捷应用、音量、风量和座椅设置样例，使用与 Dock 相同的图标资源。点击主题立即保存，主栏和跟随 Dock 主题的状态栏立即刷新，打开的 Dock 弹窗收起。编辑预览、候选内置控件、自带弹窗和快捷应用空槽也使用所选主题。
 - 外观模式包含纯色、透明、渐变和“模糊（测试中）”。其中模糊实现是透明底上叠加灰色层和合成透明度（`GrayOverlayDrawable`），不是抓屏后的高斯模糊，也不申请录屏权限。
 - Dock 主栏与编辑预览共用底板、圆角、分隔线和图标尺寸规则；预览的「模拟前台」只切换离屏的暗底／亮底样例，不写入配置，也不改变运行主栏的日夜反色。
 - 音乐卡片的封面和无封面占位共用圆角。常规尺寸采用 8dp 上限，小尺寸按边长的 16% 缩小。
@@ -111,18 +119,18 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 
 - 「高级设置 → 配置备份」在可用宽度充足时左列显示导入和本机恢复点、右列显示导出，窄屏纵向排列。导入先预览变更及无法启动的应用，再勾选并确认。布局、快捷应用槽位、黑名单按整组替换，其他设置按文件中给出的字段覆盖。无法启动的应用按原槽位导入。
 - 勾选配置组后，通过系统文件选择器选择文件夹，并在其中写入 UTF-8 JSON，文件名为 `banana-dock-config-yyyyMMdd-HHmmss.json`（本机时间）。Downloads 集合根目录使用 `raw:` 绝对路径创建文件；创建失败时报告导出失败，不回退到 Downloads 文档提供器的集合根目录。导出成功以文件写入并关闭为准，并提示「配置已导出。」；诊断日志记录选择结果、生成字节数和写入阶段，不记录配置内容或文件路径。
-- 备份包含 Dock 顺序与手势、六个快捷应用槽位、黑名单及上滑显隐、背景、图文缩放、Dock 图标主题、交互时长和歌词显示样式。屏幕与窗口尺寸、位置、圆角、原厂 Dock 选择、权限、车控保护、日志和歌词联网及启动设置由本机管理。备份会包含所选应用的包名，分享前可取消勾选相关组。
-- 文件标识 `format` 为 `banana-dock-config`。初始 `schemaVersion` 为 `5`，`sourceAppVersion` 用于展示来源。今后文件结构或语义发生变化时，在 `ConfigBackupFormat` 添加从当前版本到下一版的迁移，再提高版本号。现版拒绝 V1–V4 和 V6 以上的文件。应用自身的 `versionCode` 不参与文件迁移。
+- 备份包含 Dock 顺序与手势、六个快捷应用槽位、黑名单及上滑显隐、背景、图文缩放、Dock 图标主题、交互时长、歌词显示样式及状态栏的按钮顺序、显隐和图标主题。屏幕与窗口尺寸、位置（含状态栏 X／Y）、圆角、原厂 Dock 选择、权限、车控保护、日志和歌词联网及启动设置由本机管理。备份会包含所选应用的包名，分享前可取消勾选相关组。
+- 文件标识 `format` 为 `banana-dock-config`，`schemaVersion` 为 `6`，`sourceAppVersion` 用于展示来源。当前支持 V5 和 V6，V5 导入时保留目标车机的状态栏设置。文件结构或语义变化时，在 `ConfigBackupFormat` 添加到下一版的迁移，再提高版本号。应用的 `versionCode` 不参与文件迁移。
 - 缺少字段时保留目标车机的配置。源端未保存黑名单时，导出省略 `visibility.hiddenPackages`。显式清空则导出 `[]`。`layout.entries: []` 表示空布局，`layout.entries: null` 表示跟随目标版本默认布局。`quickApps.slots` 与本机 `app_drawer_apps_json` 使用相同的六槽结构：非空槽写 `{"package":"…"}`，空槽写 `null`。手势中的 `null` 表示禁用该动作，省略单个手势则继承控件默认。
-- `appearance.dockIconTheme` 使用 `default_solid`、`default_outline` 或 `default_simple`（兼容读取旧配置值 `solid`、`apple_outline`、`win10_sharp`）。缺少该字段的 V5 文件保留本机图标主题。
+- `appearance.dockIconTheme` 使用 `default_solid`、`default_outline` 或 `default_simple`（兼容读取旧配置值 `solid`、`apple_outline`、`win10_sharp`）。`statusBar.iconTheme` 另外支持 `follow_dock`。`statusBar.buttonOrder` 和 `statusBar.hiddenButtons` 分别保存顺序和隐藏项；导入时温度固定第一位且不可隐藏。
 - 配置读取上限为 256 KiB。预览跳过当前版本不支持的控件，并禁用不支持的显式动作；非空布局中的控件全部跳过时保持本机布局。确认导入时先保存本机恢复点，再一次提交所选配置；写盘失败时回写导入前的配置，回写失败可从「本机恢复点」重试。仅在保存成功后刷新已打开的页面和窗口。
 
-下面的 V5 备份片段将示例播放器放在第 2 槽。
+下面的 V6 备份片段将示例播放器放在第 2 槽。
 
 ```json
 {
   "format": "banana-dock-config",
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "groups": {
     "quickApps": {
       "slots": [null, {"package": "com.example.player"}, null, null, null, null]
@@ -223,7 +231,7 @@ Dock 与弹窗交互行为：
 - Dock 和歌词窗口需要“显示在其他应用上层”权限。
 - 音乐卡和歌词精确进度依赖通知使用权；安装新 APK 后如果系统重置该特殊授权，启动和恢复检查会尝试强制补齐，失败时仍可使用系统授权页。
 - 本地 `.lrc` 兜底才需要相应存储访问；不是所有歌词来源都要求存储权限。
-- Dock 黑名单通过无障碍服务获取前台包名；未取得包名时，Dock 保持显示。同一服务按车外、车内的顺序显示有效温度，默认在原厂状态栏时钟右侧：车外用琥珀色太阳，车内用冰蓝色车头，数值为白色。断连或模拟模式时隐藏；单路读数超过 10 秒未更新时显示 `--`，两路均不可用时隐藏标签。Manifest 中另有通知监听服务、Dock／歌词前台服务和开机接收器。
+- Dock 黑名单通过无障碍服务获取前台包名；未取得包名时，Dock 保持显示。状态栏由同一无障碍服务显示，不依赖 Banana Dock 悬浮窗运行。温度区透传触摸，车外用琥珀色太阳，车内用冰蓝色车头，数值为白色。断连、模拟模式或读数超过 10 秒未更新时，相应温度显示 `--℃`。Manifest 中另有通知监听服务、Dock／歌词前台服务和开机接收器。
 - `AndroidManifest.xml` 同时声明 `QUERY_ALL_PACKAGES` 与对车机包/Launcher 的显式 `queries`；能否枚举或启动目标仍受 Android 版本、系统策略和实际授权影响，不能把声明权限等同于已经取得权限。
 - Manifest 还声明 `WRITE_SECURE_SETTINGS`、`MANAGE_EXTERNAL_STORAGE` 等特殊权限；普通安装不会自动授予，不能将声明写成权限已生效。
 

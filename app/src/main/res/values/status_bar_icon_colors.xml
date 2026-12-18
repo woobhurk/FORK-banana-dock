@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="state_status_bar_icon" format="boolean" />
+
+    <color name="status_bar_volume_body">#FFFFD166</color>
+    <color name="status_bar_volume_wave">#FFFFAD6B</color>
+    <color name="status_bar_fan_blade">#FF83E4D0</color>
+    <color name="status_bar_fan_blade_alt">#FF54CFBB</color>
+    <color name="status_bar_fan_hub">#FFBEFAED</color>
+    <color name="status_bar_seat_body">#FFD5CBFF</color>
+    <color name="status_bar_seat_off">#FF929CB7</color>
+    <color name="status_bar_seat_vent">#FF71CAFF</color>
+    <color name="status_bar_seat_vent_idle">#FF62748D</color>
+    <color name="status_bar_seat_heat">#FFFFAD6B</color>
+    <color name="status_bar_seat_heat_idle">#FF79637A</color>
+</resources>

@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import com.car.dockbar.dock.BindKind
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.dock.DockSnapshot
 import com.car.dockbar.dock.DockWidget
 import com.car.dockbar.dock.GestureBinding
@@ -256,7 +257,7 @@ class DockLyricStateTest {
 
         override fun defaultGestures(): Map<String, GestureBinding> = emptyMap()
 
-        override fun create(ctx: Context, entry: DockEntry, iconPx: Int) = MountedEntry(
+        override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean) = MountedEntry(
             widget = this, entry = entry, view = View(ctx), hits = emptyMap(), span = 1,
             separator = false, valueView = null, fixedWidthPx = 0, flexMinPx = 0,
             flexMaxPx = 0, bindKind = BindKind.LYRIC,

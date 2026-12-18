@@ -5,11 +5,11 @@
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path
-        android:fillColor="#FFFFFFFF"
+        android:fillColor="@color/dock_volume_body_palette"
         android:pathData="M8.5 27.6 Q8.5 22.4 13.7 22.4 H18.2 Q20.9 22.4 23.1 20.5 L30.7 14.2 C33.8 11.6 36.5 12.7 36.5 16.8 V45.2
             C36.5 49.3 33.8 50.4 30.7 47.8 L23.1 41.5 Q20.9 39.6 18.2 39.6 H13.7 Q8.5 39.6 8.5 34.4 Z" />
     <path
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="@color/dock_volume_wave_palette"
         android:strokeWidth="4.7"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

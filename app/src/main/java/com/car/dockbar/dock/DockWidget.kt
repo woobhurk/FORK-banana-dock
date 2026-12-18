@@ -3,9 +3,9 @@ package com.car.dockbar.dock
 import android.content.Context
 import android.view.View
 import com.car.dockbar.model.DockEntry
-import com.car.dockbar.ui.DockIconView
 import com.car.dockbar.ui.DockValueView
 import com.car.dockbar.util.Prefs
+import kotlin.math.roundToInt
 
 enum class BindKind {
     NONE, TEMP_DRIVER, TEMP_PASSENGER, FAN, MUSIC, LYRIC, RECIRC, VENT, SEAT_HEAT,
@@ -47,11 +47,19 @@ data class MountedEntry(
 interface DockWidget {
     val spec: WidgetSpec
     fun defaultGestures(): Map<String, GestureBinding>
-    fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry
+    fun create(
+        ctx: Context,
+        entry: DockEntry,
+        iconPx: Int,
+        iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
+        compact: Boolean = false,
+    ): MountedEntry
     fun bind(mounted: MountedEntry, snapshot: DockSnapshot) {}
 }
 
 object DockMetrics {
+    private const val DEFAULT_ICON_PX = 65
+
     /** 风速箭头图标边长。 */
     const val FAN_COMBO_ARROW_PX = 40
     /** 风速箭头点击列：图标两侧各留 4px，避免贴边。 */
@@ -67,7 +75,10 @@ object DockMetrics {
     const val MUSIC_MIN_WIDTH_PX = 295
     const val MUSIC_MAX_WIDTH_PX = 500
 
-    internal fun iconSizePx(context: Context) = (65 * Prefs.iconScale(context)).toInt().coerceAtLeast(12)
+    internal fun iconSizePx(context: Context) = (DEFAULT_ICON_PX * Prefs.iconScale(context)).toInt().coerceAtLeast(12)
+
+    internal fun compactSizePx(dockPx: Int, iconPx: Int) =
+        (dockPx * (iconPx.toFloat() / DEFAULT_ICON_PX)).roundToInt().coerceAtLeast(1)
 
     internal fun appIconSizePx(iconPx: Int) = (iconPx * 0.86f).toInt().coerceAtLeast(1)
 

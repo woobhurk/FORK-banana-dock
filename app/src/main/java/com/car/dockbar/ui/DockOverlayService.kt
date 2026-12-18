@@ -221,8 +221,6 @@ class DockOverlayService : Service() {
 
     private val ticker = object : Runnable {
         override fun run() {
-            runCatching { VehicleController.poll(this@DockOverlayService) }
-                .onFailure { Logx.e("车控轮询调度异常", it) }
             scheduleMediaRefreshIfDue()
             main.postDelayed(this, TICK_INTERVAL_MS)
         }
@@ -240,8 +238,6 @@ class DockOverlayService : Service() {
             try {
                 runCatching { MediaBridge.refresh(this@DockOverlayService) }
                     .onFailure { Logx.e("媒体刷新异常", it) }
-                runCatching { CabinVolume.read(this@DockOverlayService, CabinVolume.MEDIA) }
-                    .onFailure { Logx.e("音量刷新异常", it) }
             } finally {
                 main.post {
                     if (workGeneration == generation && mediaTaskGeneration == generation) {
@@ -270,11 +266,12 @@ class DockOverlayService : Service() {
         mediaTaskGeneration = null
         nextMediaRefreshAt = SystemClock.uptimeMillis() + MEDIA_REFRESH_INTERVAL_MS
         workThread = HandlerThread("dock-vehicle").apply { start() }
-        work = Handler(workThread!!.looper).also { VolumeEvents.start(this, it) }
+        work = Handler(workThread!!.looper)
+        VolumeEvents.start(this, this)
     }
 
     private fun stopWork() {
-        VolumeEvents.stop()
+        VolumeEvents.stop(this)
         workGeneration++
         mediaTaskGeneration = null
         work?.removeCallbacksAndMessages(null)
@@ -336,6 +333,7 @@ class DockOverlayService : Service() {
         buildDock()
         startWork()
         work?.post { initVehicleAndMedia() }
+        VehicleController.startPolling(this, this)
         main.postDelayed(ticker, TICK_INTERVAL_MS)
         // 活过 15 秒 → 认为本次启动「稳定」，下次启动据此把连续崩溃计数清零
         main.postDelayed({
@@ -541,6 +539,7 @@ class DockOverlayService : Service() {
         alive = false
         attached = false
         main.removeCallbacks(ticker)
+        VehicleController.stopPolling(this)
         ConfigBackupUpdates.remove(::applyImportedConfig)
         stopContrast()
         stopWork()
@@ -1185,8 +1184,7 @@ class DockOverlayService : Service() {
             it.onDismissed = { stateMachine?.onUserIdle() }
             volumePop = it
         }
-        if (pop.isShowing) pop.hide() else if (!DockPopupChrome.shouldSuppressShow()) pop.show(anchor)
-        else Logx.d("音量弹窗：刚被点外面关掉，忽略本次点击")
+        pop.toggle(anchor)
         if (stateMachine?.state == DockState.HIDDEN) {
             stateMachine?.requestTempShow(6000L)
         }
@@ -1217,7 +1215,7 @@ class DockOverlayService : Service() {
             it.onDismissed = { stateMachine?.onUserIdle() }
             seatClimatePopup = it
         }
-        if (pop.isShowing) pop.hide() else if (!DockPopupChrome.shouldSuppressShow()) pop.show(anchor)
+        pop.toggle(anchor)
         if (stateMachine?.state == DockState.HIDDEN) {
             stateMachine?.requestTempShow(8000L)
         }

@@ -17,6 +17,7 @@ import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.media.CabinVolume
 import com.car.dockbar.media.VolumeEvents
 import com.car.dockbar.util.Logx
@@ -27,9 +28,14 @@ import com.car.dockbar.util.Prefs
  * 媒体、导航、电话、语音各一条竖向音量条，条上显示当前数值，上下是 + / −。
  * 最多放大 1.8 倍，小屏按实际可用宽高收敛。
  */
-class VolumePopup(private val ctx: Context) {
+internal class VolumePopup(
+    private val ctx: Context,
+    private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
+    private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+) {
 
-    private var wm: WindowManager? = null
+    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val dismissal = DockPopupChrome.AnimatedDismissal(wm) { Logx.e("音量面板：移除失败", it) }
     private var content: LinearLayout? = null
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
@@ -51,52 +57,44 @@ class VolumePopup(private val ctx: Context) {
 
     var onDismissed: (() -> Unit)? = null
 
-    val isShowing: Boolean
-        get() = content != null
+    fun toggle(anchor: View?) {
+        if (content != null) hide() else if (!DockPopupChrome.shouldSuppressShow()) show(anchor)
+    }
 
-    fun show(anchor: View? = null) {
+    private fun show(anchor: View?) {
         main.post {
             if (content != null) {
                 resetTimer()
                 return@post
             }
             if (DockPopupChrome.shouldSuppressShow()) return@post
+            dismissal.finish()
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("音量面板：添加失败", it)
-                    content = null
+                    hide(animated = false)
                 }
         }
     }
 
-    fun hide() {
-        main.removeCallbacks(dismissRunnable)
-        main.removeCallbacks(refreshRunnable)
+    private fun hide(animated: Boolean = true) {
+        main.removeCallbacksAndMessages(null)
         VolumeEvents.removeListener(volumeListener)
         val box = content ?: return
-        DockPopupChrome.fadeOut(box) {
-            runCatching { wm?.removeViewImmediate(box) }
-                .onFailure { Logx.e("音量面板：移除失败", it) }
-            if (content === box) content = null
-            onDismissed?.invoke()
-        }
+        content = null
+        dismissal.dismiss(box, animated)
+        onDismissed?.invoke()
     }
 
     fun destroy() {
-        main.removeCallbacksAndMessages(null)
-        VolumeEvents.removeListener(volumeListener)
-        val box = content
-        content = null
-        if (box != null) {
-            box.animate().cancel()
-            runCatching { wm?.removeViewImmediate(box) }
-        }
+        onDismissed = null
+        dismissal.finish()
+        hide(animated = false)
     }
 
     private fun buildAndShow(anchor: View?) {
-        val placement = DockPopupChrome.placement(ctx, anchor)
+        val placement = DockPopupChrome.placement(ctx, anchor, windowType)
         scale = placement.scale(1.8f, widthDp = 336, heightDp = 432)
-        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         bars.clear()
 
         val card = DockPopupStyle.card(ctx, scale, "音量")
@@ -109,10 +107,10 @@ class VolumePopup(private val ctx: Context) {
         card.addView(row)
 
         val p = placement.params(card)
-        content = card
         card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
         card.alpha = 0f
-        wm?.addView(card, p)
+        wm.addView(card, p)
+        content = card
         DockPopupChrome.fadeIn(card)
         render()
         main.postDelayed(refreshRunnable, 500L)
@@ -129,7 +127,7 @@ class VolumePopup(private val ctx: Context) {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         box.addView(ImageView(ctx).apply {
-            setImageResource(Prefs.dockIconTheme(ctx).drawable(iconFor(channel)))
+            setImageResource(iconTheme.drawable(iconFor(channel)))
             setColorFilter(DockPopupStyle.text)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "${channel.title}音量"

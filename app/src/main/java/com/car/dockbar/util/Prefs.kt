@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.car.dockbar.config.VehicleChannels.AC_MAX_KEY
 import com.car.dockbar.dock.DockIconTheme
+import com.car.dockbar.model.StatusBarItem
 
 /**
  * 全部用户配置集中在这里，键名稳定，方便车机上直接改 XML 或用调试页改。
@@ -61,9 +62,12 @@ object Prefs {
     fun windowAlpha(ctx: Context) = sp(ctx).getFloat("window_alpha", 1f)
     fun setWindowAlpha(ctx: Context, v: Float) = sp(ctx).edit().putFloat("window_alpha", v).apply()
 
-    // ---------------- 状态栏温度位置 ----------------
+    // ---------------- 状态栏 ----------------
     internal const val STATUS_BAR_TEMPERATURE_X_KEY = "status_bar_temperature_x_px"
     internal const val STATUS_BAR_TEMPERATURE_Y_KEY = "status_bar_temperature_y_px"
+    internal const val STATUS_BAR_ORDER_KEY = "status_bar_order"
+    internal const val STATUS_BAR_HIDDEN_KEY = "status_bar_hidden"
+    internal const val STATUS_BAR_ICON_THEME_KEY = "status_bar_icon_theme"
     internal const val STATUS_BAR_TEMPERATURE_MAX_X_PX = 1920 - 1
     internal const val STATUS_BAR_TEMPERATURE_MAX_Y_PX = 1080 - 1
 
@@ -81,10 +85,33 @@ object Prefs {
     internal fun setStatusBarTemperatureYPx(ctx: Context, px: Int) =
         sp(ctx).edit().putInt(STATUS_BAR_TEMPERATURE_Y_KEY, px).apply()
 
-    internal fun resetStatusBarTemperaturePosition(ctx: Context) = sp(ctx).edit()
-        .remove(STATUS_BAR_TEMPERATURE_X_KEY)
-        .remove(STATUS_BAR_TEMPERATURE_Y_KEY)
-        .apply()
+    internal fun statusBarOrder(ctx: Context) =
+        StatusBarItem.order(StatusBarItem.read(sp(ctx).getString(STATUS_BAR_ORDER_KEY, null)))
+
+    internal fun setStatusBarOrder(ctx: Context, items: List<StatusBarItem>) = editPortable(ctx) {
+        putString(STATUS_BAR_ORDER_KEY, StatusBarItem.toJson(StatusBarItem.order(items)).toString())
+    }
+
+    internal fun statusBarHidden(ctx: Context) =
+        StatusBarItem.hidden(StatusBarItem.read(sp(ctx).getString(STATUS_BAR_HIDDEN_KEY, null)))
+
+    internal fun setStatusBarHidden(ctx: Context, items: Collection<StatusBarItem>) = editPortable(ctx) {
+        putString(STATUS_BAR_HIDDEN_KEY, StatusBarItem.toJson(StatusBarItem.hidden(items)).toString())
+    }
+
+    internal fun statusBarIconThemeOverride(ctx: Context): DockIconTheme? =
+        DockIconTheme.fromId(sp(ctx).getString(STATUS_BAR_ICON_THEME_KEY, null))
+
+    internal fun setStatusBarIconTheme(ctx: Context, theme: DockIconTheme?) =
+        editPortable(ctx) { putString(STATUS_BAR_ICON_THEME_KEY, theme?.id) }
+
+    internal fun resetStatusBar(ctx: Context) = editPortable(ctx) {
+        remove(STATUS_BAR_TEMPERATURE_X_KEY)
+        remove(STATUS_BAR_TEMPERATURE_Y_KEY)
+        remove(STATUS_BAR_ORDER_KEY)
+        remove(STATUS_BAR_HIDDEN_KEY)
+        remove(STATUS_BAR_ICON_THEME_KEY)
+    }
 
     // ---------------- Dock 外观 ----------------
     /** 圆角半径（px），默认 0；外观页滑条保存到 corner_radius_px_square。 */

@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
         const val SECTION_APPEARANCE = "appearance"
         const val SECTION_ICONS = "icons"
         const val SECTION_LYRIC = "lyric"
-        internal const val SECTION_STATUS_BAR_TEMPERATURE = "status_bar_temperature"
+        internal const val SECTION_STATUS_BAR = "status_bar_temperature"
         const val SECTION_APPS = "apps"
         internal const val SECTION_BACKUP = "backup"
         const val SECTION_LOGS = "logs"
@@ -73,8 +73,8 @@ class MainActivity : AppCompatActivity() {
         PageSpec(SECTION_APPS, "隐藏 Dock 应用", R.drawable.ic_nav_list, R.layout.settings_page_resident, ::ResidentSettingsPage),
         PageSpec(SECTION_LYRIC, "歌词悬浮窗", R.drawable.ic_nav_doc, 0, ::LyricsSettingsPage, NavGroup.WIDGETS),
         PageSpec(
-            SECTION_STATUS_BAR_TEMPERATURE, "状态栏温度", R.drawable.ic_default_solid_status_temperature_outdoor, 0,
-            ::StatusBarTemperatureSettingsPage, NavGroup.WIDGETS,
+            SECTION_STATUS_BAR, "状态栏", R.drawable.ic_default_solid_status_temperature_outdoor, 0,
+            ::StatusBarSettingsPage, NavGroup.WIDGETS,
         ),
         PageSpec(SECTION_BACKUP, "配置备份", R.drawable.ic_nav_doc, 0, ::ConfigBackupSettingsPage, NavGroup.ADVANCED),
         PageSpec(
@@ -110,6 +110,7 @@ class MainActivity : AppCompatActivity() {
                 add(SECTION_APPS)
             }
             if (BackupGroup.LYRICS in groups) add(SECTION_LYRIC)
+            if (BackupGroup.STATUS_BAR in groups) add(SECTION_STATUS_BAR)
         }
         pages.invalidate(affected)
     }

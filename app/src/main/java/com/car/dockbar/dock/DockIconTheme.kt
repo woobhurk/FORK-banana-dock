@@ -3,7 +3,7 @@ package com.car.dockbar.dock
 import androidx.annotation.DrawableRes
 import com.car.dockbar.R
 
-internal enum class DockIconTheme(
+enum class DockIconTheme(
     val id: String,
     val title: String,
     private val icons: Map<Int, Int>? = null,

@@ -111,6 +111,17 @@ object VehicleController {
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<(State) -> Unit>()
+    // 值标记该轮询入口是否运行已有的首次启动自动座椅规则。
+    private val pollConsumers = mutableMapOf<Any, Boolean>()
+    @Volatile private var pollContext: Context? = null
+    private var ambientSeatRefreshRequested = false
+    private val pollTick = object : Runnable {
+        override fun run() {
+            val ctx = pollContext ?: return
+            runCatching { poll(ctx) }.onFailure { Logx.e("车控轮询调度异常", it) }
+            if (pollContext != null) main.postDelayed(this, 250L)
+        }
+    }
 
     /**
      * HAL 读写通过专用后台线程执行，避免多次 Binder IPC 阻塞主线程。
@@ -144,7 +155,7 @@ object VehicleController {
     private var comfortProbeConnection = Long.MIN_VALUE
     private var nextComfortProbeAt = 0L
     private var comfortVisibilityConnection = Long.MIN_VALUE
-    private var seatClimatePopupVisible = false
+    private val visibleSeatClimatePopups = mutableSetOf<Any>()
     private var forcedProbeGroups = 0
     private var pendingRefreshGroups = 0
     private val pendingRefreshAt = LongArray(REFRESH_GROUPS.size) { Long.MAX_VALUE }
@@ -264,7 +275,33 @@ object VehicleController {
     // 生命周期
     // =====================================================================
 
-    fun init(ctx: Context) {
+    /** 状态栏和悬浮 Dock 共享轮询；只有状态栏运行时也可沿用现有初始化入口。 */
+    internal fun startPolling(ctx: Context, consumer: Any, statusBar: Boolean = false) {
+        if (pollConsumers.putIfAbsent(consumer, !statusBar) != null || pollConsumers.size != 1) return
+        pollContext = ctx.applicationContext
+        if (statusBar) connectPollingIfNeeded()
+        main.postDelayed(pollTick, 250L)
+    }
+
+    internal fun stopPolling(consumer: Any) {
+        if (pollConsumers.remove(consumer) == null || pollConsumers.isNotEmpty()) return
+        pollContext = null
+        main.removeCallbacks(pollTick)
+    }
+
+    internal fun connectPollingIfNeeded() {
+        val ctx = pollContext ?: return
+        if (VehicleBridge.isReady || !Prefs.vehicleApiEnabled(ctx) || Prefs.simulate(ctx)) return
+        hal.execute {
+            if (pollContext === ctx && !VehicleBridge.isReady && Prefs.vehicleApiEnabled(ctx) && !Prefs.simulate(ctx)) {
+                init(ctx, allowAmbientSeat = false)
+            }
+        }
+    }
+
+    fun init(ctx: Context) = init(ctx, allowAmbientSeat = true)
+
+    private fun init(ctx: Context, allowAmbientSeat: Boolean) {
         appCtx = ctx.applicationContext
         if (Prefs.simulate(ctx) || !Prefs.vehicleApiEnabled(ctx)) {
             onMain { hvacState.clearTargets(); clearAcMaxObservation(); clearStaleComfortVisibility(ctx); publishDisplay() }
@@ -310,7 +347,7 @@ object VehicleController {
             val ok = VehicleBridge.init(ctx)
             if (ok) {
                 hal.execute { configureWatcher(ctx.applicationContext) }
-                refresh(ctx)
+                if (allowAmbientSeat) refresh(ctx) else requestRefresh(ctx, ALL_GROUPS)
             } else {
                 update { current -> current.copy(connected = false, backend = "未连接") }
             }
@@ -845,15 +882,22 @@ object VehicleController {
     /** 显式刷新覆盖全部分组，各组独立读取和发布当前状态。 */
     fun refresh(ctx: Context? = null) {
         val c = ctx ?: appCtx ?: return
-        requestRefresh(c, ALL_GROUPS)
+        onMain {
+            if (Prefs.vehicleApiEnabled(c) && !Prefs.simulate(c)) ambientSeatRefreshRequested = true
+            requestRefresh(c, ALL_GROUPS)
+        }
     }
 
     /** 弹窗打开就读取舒适组；无事件时也复用原有调度做短周期兜底。 */
-    internal fun setSeatClimatePopupVisible(ctx: Context, visible: Boolean) {
+    internal fun setSeatClimatePopupVisible(ctx: Context, popup: Any, visible: Boolean) {
         onMain {
-            if (seatClimatePopupVisible == visible) return@onMain
-            seatClimatePopupVisible = visible
-            if (visible) requestRefresh(ctx, COMFORT_GROUP)
+            if (visible) {
+                if (visibleSeatClimatePopups.add(popup) && visibleSeatClimatePopups.size == 1) {
+                    requestRefresh(ctx, COMFORT_GROUP)
+                }
+            } else {
+                visibleSeatClimatePopups.remove(popup)
+            }
         }
     }
 
@@ -883,7 +927,7 @@ object VehicleController {
                 group == VehicleRefreshGroup.CLIMATE &&
                     (mode == HvacValidationMode.AC_MAX || mode == HvacValidationMode.POWER) -> group.intervalMs
                 group == VehicleRefreshGroup.TEMPERATURE && temperatureNeedsConfirmation(now) -> 500L
-                group == VehicleRefreshGroup.COMFORT && seatClimatePopupVisible -> 500L
+                group == VehicleRefreshGroup.COMFORT && visibleSeatClimatePopups.isNotEmpty() -> 500L
                 else -> HvacRefreshPolicy.intervalMs(group, configuredEventMask, seenEventMask, registered)
             }
             refreshQueue.setInterval(group, interval, now)
@@ -906,9 +950,7 @@ object VehicleController {
         }
         if (previous != seenEventMask) Logx.d("HVAC_POLL 仅轮询发现新值 properties=$properties，暂回快兜底")
     }
-    internal fun poll(ctx: Context) = poll(ctx, ALL_GROUPS)
-
-    private fun poll(ctx: Context, groups: Int) {
+    private fun poll(ctx: Context, groups: Int = ALL_GROUPS) {
         onMain {
             val c = ctx.applicationContext
             clearStaleComfortVisibility(c)
@@ -1188,7 +1230,11 @@ object VehicleController {
             }
             next
         }
-        if (group == VehicleRefreshGroup.SENSORS && connected && !simulated) applyAmbientSeatOnce(c)
+        if (group == VehicleRefreshGroup.SENSORS) {
+            val runAmbientSeat = ambientSeatRefreshRequested || pollConsumers.containsValue(true)
+            ambientSeatRefreshRequested = false
+            if (runAmbientSeat && connected && !simulated) applyAmbientSeatOnce(c)
+        }
         val now = SystemClock.elapsedRealtime()
         if (previous != state || sensorsChanged || now >= nextRefreshLogAt[group.ordinal]) {
             nextRefreshLogAt[group.ordinal] = now + FALLBACK_PROBE_INTERVAL_MS

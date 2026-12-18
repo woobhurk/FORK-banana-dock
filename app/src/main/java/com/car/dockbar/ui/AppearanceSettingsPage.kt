@@ -179,6 +179,7 @@ class AppearanceSettingsPage(activity: MainActivity, root: LinearLayout) :
                     if (theme == Prefs.dockIconTheme(context)) return@setOnClickListener
                     Prefs.setDockIconTheme(context, theme)
                     sendBroadcast(Intent(DockOverlayService.ACTION_ICON_THEME_CHANGED).setPackage(packageName))
+                    ForegroundAppService.instance?.refreshStatusBarSettings()
                 }
             }
             addView(choice, RadioGroup.LayoutParams(

@@ -11,12 +11,17 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.util.Logx
 import com.car.dockbar.util.Prefs
 import com.car.dockbar.vehicle.VehicleController
 
 /** 主副驾各一列：加热三至一档、关闭、通风一至三档；点击直接选择同侧档位。 */
-class SeatClimatePopup(private val ctx: Context) {
+internal class SeatClimatePopup(
+    private val ctx: Context,
+    private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
+    private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+) {
     private class Choice(
         val driver: Boolean,
         val heating: Boolean,
@@ -37,13 +42,16 @@ class SeatClimatePopup(private val ctx: Context) {
     private var scale = 2f
 
     var onDismissed: (() -> Unit)? = null
-    val isShowing: Boolean get() = content != null
 
     private val listener: (VehicleController.State) -> Unit = { state ->
         if (content != null) render(state)
     }
 
-    fun show(anchor: View? = null) {
+    fun toggle(anchor: View?) {
+        if (content != null) hide() else if (!DockPopupChrome.shouldSuppressShow()) show(anchor)
+    }
+
+    private fun show(anchor: View?) {
         main.post {
             if (destroyed || DockPopupChrome.shouldSuppressShow()) return@post
             if (content != null) {
@@ -60,7 +68,7 @@ class SeatClimatePopup(private val ctx: Context) {
     }
 
     private fun buildAndShow(anchor: View?) {
-        val placement = DockPopupChrome.placement(ctx, anchor)
+        val placement = DockPopupChrome.placement(ctx, anchor, windowType)
         scale = placement.scale(2f, widthDp = 152, heightDp = 408)
         choices.clear()
         val card = DockPopupStyle.card(ctx, scale, "座椅加热／通风")
@@ -78,7 +86,7 @@ class SeatClimatePopup(private val ctx: Context) {
         content = card
         DockPopupChrome.fadeIn(card)
         VehicleController.addListener(listener)
-        VehicleController.setSeatClimatePopupVisible(ctx, true)
+        VehicleController.setSeatClimatePopupVisible(ctx, this, true)
         resetTimer()
     }
 
@@ -91,7 +99,6 @@ class SeatClimatePopup(private val ctx: Context) {
         ).apply { bottomMargin = dp(4) })
         val buttonHeight = dp(44)
         val iconSize = DockPopupStyle.iconSizePx(ctx, buttonHeight)
-        val iconTheme = Prefs.dockIconTheme(ctx)
         for (row in ICONS.indices) {
             val heating = row < 3
             val level = when {
@@ -159,7 +166,7 @@ class SeatClimatePopup(private val ctx: Context) {
         }
     }
 
-    fun hide() = hide(animated = true)
+    private fun hide() = hide(animated = true)
 
     private fun hide(animated: Boolean) {
         // 同时取消尚未执行的显示和自动关闭任务。
@@ -168,7 +175,7 @@ class SeatClimatePopup(private val ctx: Context) {
         content = null
         choices.clear()
         VehicleController.removeListener(listener)
-        VehicleController.setSeatClimatePopupVisible(ctx, false)
+        VehicleController.setSeatClimatePopupVisible(ctx, this, false)
         dismissal.dismiss(card, animated)
         onDismissed?.invoke()
     }

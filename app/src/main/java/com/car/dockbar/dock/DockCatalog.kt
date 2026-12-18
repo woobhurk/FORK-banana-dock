@@ -6,6 +6,7 @@ import com.car.dockbar.model.DockEntry
 import com.car.dockbar.dock.widgets.AppWidget
 import com.car.dockbar.dock.widgets.BuiltinWidgets
 import com.car.dockbar.dock.widgets.MissingWidget
+import com.car.dockbar.util.Prefs
 
 object DockCatalog {
     private val byAction = BuiltinWidgets.all.associateBy { it.spec.action }
@@ -29,12 +30,14 @@ object DockCatalog {
         host: DockHost,
         attachGestures: Boolean,
         iconPx: Int,
+        iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
+        compact: Boolean = false,
     ): MountedEntry {
         val widget = when {
             entry.kind == "app" -> AppWidget
             else -> of(entry.action) ?: MissingWidget(entry.action)
         }
-        val created = widget.create(ctx, entry, iconPx)
+        val created = widget.create(ctx, entry, iconPx, iconTheme, compact)
         val span = spanFor(widget, entry.span, widget.spec.span)
         val fixed = when {
             created.flexMaxPx > 0 -> 0

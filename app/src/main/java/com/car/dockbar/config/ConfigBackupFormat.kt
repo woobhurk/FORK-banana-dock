@@ -3,6 +3,7 @@ package com.car.dockbar.config
 import android.util.JsonReader
 import android.util.JsonToken
 import com.car.dockbar.dock.DockIconTheme
+import com.car.dockbar.model.StatusBarItem
 import com.car.dockbar.util.Prefs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,19 +19,24 @@ internal enum class BackupGroup(val id: String, val title: String) {
     APPEARANCE("appearance", "外观"),
     INTERACTION("interaction", "交互"),
     LYRICS("lyrics", "歌词显示"),
+    STATUS_BAR("statusBar", "状态栏（不含位置）"),
 }
 
 internal class ConfigBackupException(message: String) : IOException(message)
 
 internal object ConfigBackupFormat {
     const val ID = "banana-dock-config"
-    const val VERSION = 5
+    const val VERSION = 6
     const val MAX_BYTES = 256 * 1024
     private const val FIRST_VERSION = 5
     private const val MAX_DEPTH = 16
+    private const val FOLLOW_DOCK_THEME = "follow_dock"
 
     // 每项恰好迁移一个版本，只修改文件中的字段，保留缺失与显式值的区别。
-    private val migrations = listOf<(JSONObject) -> Unit>()
+    private val migrations = listOf<(JSONObject) -> Unit>(
+        // V5 的状态栏设置缺失时，保留目标车机的状态栏设置。
+        {},
+    )
 
     data class Field(
         val group: BackupGroup,
@@ -66,6 +72,17 @@ internal object ConfigBackupFormat {
         { "#" + (it as Int).toUInt().toString(16).padStart(8, '0').uppercase() },
     )
 
+    private fun statusBarItems(
+        name: String,
+        key: String,
+        title: String,
+        normalize: (List<StatusBarItem>) -> List<StatusBarItem>,
+    ) = Field(
+        BackupGroup.STATUS_BAR, name, key, title, StatusBarItem.toJson(normalize(emptyList())).toString(),
+        { raw -> StatusBarItem.fromJson(raw)?.let { StatusBarItem.toJson(normalize(it)).toString() } },
+        { saved -> StatusBarItem.toJson(normalize(StatusBarItem.read(saved as String))) },
+    )
+
     private val backgroundModes = setOf("solid", "transparent", "gradient", "blur")
     private val appearance = BackupGroup.APPEARANCE
     private val lyrics = BackupGroup.LYRICS
@@ -97,6 +114,12 @@ internal object ConfigBackupFormat {
         int(lyrics, "lineCount", "lyric_line_count", "显示行数", 10, 1..10),
         int(lyrics, "offsetMs", "lyric_offset_ms", "歌词偏移", 0, -3000..3000),
         bool(lyrics, "locked", "lyric_locked", "锁定歌词窗口", false),
+        statusBarItems("buttonOrder", Prefs.STATUS_BAR_ORDER_KEY, "状态栏按钮顺序", StatusBarItem.Companion::order),
+        statusBarItems("hiddenButtons", Prefs.STATUS_BAR_HIDDEN_KEY, "状态栏按钮显示", StatusBarItem.Companion::hidden),
+        Field(
+            BackupGroup.STATUS_BAR, "iconTheme", Prefs.STATUS_BAR_ICON_THEME_KEY, "状态栏图标主题",
+            FOLLOW_DOCK_THEME, { if (it == FOLLOW_DOCK_THEME) FOLLOW_DOCK_THEME else DockIconTheme.fromId(it as? String)?.id },
+        ),
     ).groupBy(Field::group)
 
     fun readGroups(input: InputStream): Pair<String?, JSONObject> {

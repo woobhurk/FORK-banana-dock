@@ -2,6 +2,7 @@ package com.car.dockbar.dock.widgets
 
 import com.car.dockbar.dock.BindKind
 import com.car.dockbar.dock.DockAction
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.dock.DockMetrics
 import com.car.dockbar.dock.DockSnapshot
 import com.car.dockbar.dock.DockWidget
@@ -20,13 +21,16 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import com.car.dockbar.R
+import com.car.dockbar.media.CabinVolume
 import com.car.dockbar.model.Builtin
 import com.car.dockbar.model.DockEntry
 import com.car.dockbar.ui.DockIconView
 import com.car.dockbar.ui.DockMusicView
 import com.car.dockbar.ui.DockValueView
-import com.car.dockbar.ui.VolumeDockButton
 import com.car.dockbar.ui.FanDockButton
+import com.car.dockbar.ui.StatusBarValueButton
+import com.car.dockbar.ui.VolumeDockButton
+import com.car.dockbar.ui.mediaVolumeDescription
 import com.car.dockbar.util.Prefs
 import com.car.dockbar.vehicle.VehicleController.PowerState
 
@@ -100,8 +104,11 @@ private fun iconWidget(
         (mounted.view as? DockIconView)?.let { paintIcon(it, spec.bindKind, snapshot) }
     }
     override fun defaultGestures() = gestures
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val view = DockIconView(ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha)
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
+        val view = DockIconView(
+            ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha, iconTheme,
+            statusBarColors = compact && bindKind == BindKind.VENT,
+        )
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
     }
 }
@@ -124,6 +131,10 @@ private fun comboWidget(
     override fun bind(mounted: MountedEntry, snapshot: DockSnapshot) {
         when (val value = mounted.hits[HitTargets.VALUE]) {
             is FanDockButton -> value.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
+            is StatusBarValueButton -> (value.icon as? FanDockButton)?.let { fan ->
+                val level = fan.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
+                value.setReading(level, fan.contentDescription)
+            }
             is DockValueView -> paintValue(value, spec.bindKind, snapshot)
         }
     }
@@ -132,8 +143,13 @@ private fun comboWidget(
         HitTargets.PLUS to tap(plus),
         HitTargets.VALUE to tapLong(valueTap, valueLong),
     )
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val value = if (bindKind == BindKind.FAN) FanDockButton(ctx, iconPx) else {
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
+        if (compact && bindKind == BindKind.FAN) {
+            val fan = FanDockButton(ctx, iconPx, iconTheme, statusBar = true)
+            val button = StatusBarValueButton(ctx, fan, iconPx, digitCount = 1, placeholder = FanDockButton.UNKNOWN_LEVEL)
+            return mounted(this, entry, button, mapOf(HitTargets.VALUE to button), null)
+        }
+        val value = if (bindKind == BindKind.FAN) FanDockButton(ctx, iconPx, iconTheme) else {
             val text = Prefs.textScale(ctx)
             DockValueView(ctx, 25f * text, 16f * text, 12f * text)
         }
@@ -142,8 +158,12 @@ private fun comboWidget(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val minusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_left, arrow)
-        val plusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_right, arrow)
+        val minusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_left, arrow, iconTheme = iconTheme).apply {
+            contentDescription = "${spec.label}降低一档"
+        }
+        val plusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_right, arrow, iconTheme = iconTheme).apply {
+            contentDescription = "${spec.label}增加一档"
+        }
         if (spec.arrowHitPx > 0) {
             // 风速：箭头列按点击宽度固定，数值列吃掉剩余空间，避免三等分把两侧撑空。
             val side = LinearLayout.LayoutParams(spec.arrowHitPx, LinearLayout.LayoutParams.MATCH_PARENT)
@@ -193,10 +213,20 @@ private object VolumeWidget : DockWidget {
     override val spec = spec(Builtin.VOLUME, R.drawable.ic_default_solid_volume, BindKind.VOLUME)
     override fun defaultGestures() = root(tap(DockAction.ShowPopup("volume")))
     override fun bind(mounted: MountedEntry, snapshot: DockSnapshot) {
-        (mounted.view as? VolumeDockButton)?.setLevel(snapshot.volumeLevel)
+        val level = snapshot.volumeLevel
+        when (val view = mounted.view) {
+            is VolumeDockButton -> view.setLevel(level)
+            is StatusBarValueButton -> view.setReading(level.toString(), mediaVolumeDescription(level))
+        }
     }
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val view = VolumeDockButton(ctx, iconPx)
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
+        val view = if (compact) {
+            val icon = DockIconView(ctx, spec.catalogIcon, iconPx, iconTheme = iconTheme, statusBarColors = true)
+            // 槽宽按挂载时的媒体上限确定；音量查询无可用上限时按常用两位数预留。
+            val max = CabinVolume.cachedMediaLevel(ctx).max
+            val digits = max.takeIf { it > 1 }?.toString()?.length ?: 2
+            StatusBarValueButton(ctx, icon, iconPx, digitCount = digits)
+        } else VolumeDockButton(ctx, iconPx, iconTheme)
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
     }
 }
@@ -220,7 +250,7 @@ private object MusicWidget : DockWidget {
             music.renderEmpty()
         }
     }
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
         val view = DockMusicView(
             ctx, Prefs.dockHeightPx(ctx), Prefs.textScale(ctx), Prefs.iconScale(ctx),
         )
@@ -242,8 +272,8 @@ internal object AppWidget : DockWidget {
         catalogIcon = R.drawable.ic_apps,
     )
     override fun defaultGestures() = root(tap(DockAction.LaunchThisEntry))
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val view = DockIconView(ctx, 0, DockMetrics.appIconSizePx(iconPx))
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
+        val view = DockIconView(ctx, 0, DockMetrics.appIconSizePx(iconPx), iconTheme = iconTheme)
         runCatching { view.setDynamic(ctx.packageManager.getApplicationIcon(entry.action)) }
             .onFailure { runCatching { view.setIcon(R.drawable.ic_default_solid_dock_car) } }
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
@@ -257,8 +287,8 @@ internal class MissingWidget(action: String) : DockWidget {
         catalogIcon = R.drawable.ic_default_solid_dock_car,
     )
     override fun defaultGestures() = emptyMap<String, GestureBinding>()
-    override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val view = DockIconView(ctx, R.drawable.ic_default_solid_dock_car, iconPx)
+    override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
+        val view = DockIconView(ctx, R.drawable.ic_default_solid_dock_car, iconPx, iconTheme = iconTheme)
         return mounted(this, entry, view, emptyMap(), null)
     }
 }

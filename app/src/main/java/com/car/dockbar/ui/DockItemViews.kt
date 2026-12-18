@@ -37,14 +37,16 @@ class DockIconView @JvmOverloads constructor(
      * false = 整体染成前景色 / 强调色。
      */
     private val preserveColors: Boolean = false,
-    private val inactiveAlpha: Float = 1f
+    private val inactiveAlpha: Float = 1f,
+    private val iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
+    private val statusBarColors: Boolean = false,
 ) : FrameLayout(context) {
 
-    private val iconTheme = Prefs.dockIconTheme(context)
     private var palette = DockBarPalette.DEFAULT
 
     val image = ImageView(context)
     private var active = false
+    private var statusBarIconRes = 0
     /** true 表示使用外部 Drawable 自绘图标并保留其颜色。 */
     private var custom = false
 
@@ -52,8 +54,9 @@ class DockIconView @JvmOverloads constructor(
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         image.layoutParams = LayoutParams(iconPx, iconPx, Gravity.CENTER)
         image.scaleType = ImageView.ScaleType.FIT_CENTER
+        if (statusBarColors) image.setImageState(intArrayOf(R.attr.state_status_bar_icon), true)
         addView(image)
-        if (iconRes != 0) image.setImageResource(iconTheme.drawable(iconRes))
+        if (iconRes != 0) setIcon(iconRes)
         setBackgroundResource(R.drawable.bg_item_press)
         isClickable = true
         isFocusable = false
@@ -62,7 +65,16 @@ class DockIconView @JvmOverloads constructor(
 
     fun setIcon(@DrawableRes res: Int) {
         custom = false
-        image.setImageResource(iconTheme.drawable(res))
+        val themedRes = iconTheme.drawable(res)
+        if (statusBarColors) {
+            // 状态栏的颜色状态只作用于本实例，不共享可变的矢量绘制状态。
+            if (statusBarIconRes != themedRes) {
+                image.setImageDrawable(context.getDrawable(themedRes)?.mutate())
+                statusBarIconRes = themedRes
+            }
+        } else {
+            image.setImageResource(themedRes)
+        }
         applyTint()
     }
 
@@ -81,6 +93,7 @@ class DockIconView @JvmOverloads constructor(
     /** 使用自绘 Drawable 作为图标，并保留其颜色。 */
     fun setDynamic(d: android.graphics.drawable.Drawable) {
         custom = true
+        statusBarIconRes = 0
         // 清除初始化阶段设置的颜色滤镜，保证动态 Drawable 保留原色。
         image.clearColorFilter()
         image.setImageDrawable(d)
@@ -100,7 +113,7 @@ class DockIconView @JvmOverloads constructor(
     private fun applyTint() {
         if (custom) return
         image.alpha = if (active) 1f else inactiveAlpha
-        if (preserveColors) {
+        if (preserveColors || statusBarColors) {
             image.clearColorFilter()
         } else {
             image.setColorFilter(if (active) palette.accent else palette.text)
@@ -109,9 +122,13 @@ class DockIconView @JvmOverloads constructor(
 }
 
 /** 音量按钮：喇叭沿用主栏图标尺寸，媒体档位显示在右下角。 */
-class VolumeDockButton(context: Context, private val iconPx: Int) : FrameLayout(context) {
-    private val icon = DockIconView(context, R.drawable.ic_default_solid_volume, iconPx)
-    private val shiftIconForLevel = Prefs.dockIconTheme(context) != DockIconTheme.DEFAULT_SOLID
+class VolumeDockButton(
+    context: Context,
+    private val iconPx: Int,
+    iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
+) : FrameLayout(context) {
+    private val icon = DockIconView(context, R.drawable.ic_default_solid_volume, iconPx, iconTheme = iconTheme)
+    private val shiftIconForLevel = iconTheme != DockIconTheme.DEFAULT_SOLID
     private val level = TextView(context).apply {
         setTextColor(DockBarPalette.DEFAULT.text)
         typeface = AppFont.bold(context)
@@ -166,6 +183,8 @@ class VolumeDockButton(context: Context, private val iconPx: Int) : FrameLayout(
         shownLevel = n
         val text = n.toString()
         if (level.text.toString() != text) level.text = text
+        val description = mediaVolumeDescription(n)
+        if (contentDescription != description) contentDescription = description
     }
 
     internal fun applyPalette(palette: DockBarPalette) {
@@ -173,6 +192,8 @@ class VolumeDockButton(context: Context, private val iconPx: Int) : FrameLayout(
         level.setTextColor(palette.text)
     }
 }
+
+internal fun mediaVolumeDescription(level: Int) = "媒体音量 $level，点击打开音量面板"
 
 /**
  * Dock 上的数值显示：大号主值 + 可选小号副值 + 可选小号单位。

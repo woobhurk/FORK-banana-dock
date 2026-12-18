@@ -6,18 +6,24 @@ import android.graphics.Paint
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockIconTheme
 import com.car.dockbar.dock.DockMetrics
-import com.car.dockbar.util.Prefs
 
 /** 风量组合的中间触控区；整组图形与角标一起缩放，不侵占两侧箭头。 */
-internal class FanDockButton(context: Context, private val iconPx: Int) : View(context) {
+internal class FanDockButton(
+    context: Context,
+    private val iconPx: Int,
+    iconTheme: DockIconTheme,
+    private val statusBar: Boolean = false,
+) : View(context) {
     private val fan = requireNotNull(ContextCompat.getDrawable(
-        context, Prefs.dockIconTheme(context).drawable(R.drawable.ic_default_solid_dock_fan),
+        context, iconTheme.drawable(R.drawable.ic_default_solid_dock_fan),
     )).mutate().apply {
+        if (statusBar) state = intArrayOf(R.attr.state_status_bar_icon)
         setBounds(0, 0, 64, 64)
     }
     private val autoMark = requireNotNull(ContextCompat.getDrawable(
-        context, Prefs.dockIconTheme(context).drawable(R.drawable.ic_default_solid_dock_fan_auto_mark),
+        context, iconTheme.drawable(R.drawable.ic_default_solid_dock_fan_auto_mark),
     )).mutate().apply {
         setBounds(0, 0, 64, 64)
     }
@@ -35,12 +41,16 @@ internal class FanDockButton(context: Context, private val iconPx: Int) : View(c
         isFocusable = false
     }
 
-    fun render(level: Int, auto: Boolean, darkIcons: Boolean) {
+    fun render(level: Int, auto: Boolean, darkIcons: Boolean): String {
         val stopped = !auto && level <= 0
         this.auto = auto
-        shownLevel = if (auto && level !in 1..5) "–" else level.coerceIn(0, 9).toString()
+        shownLevel = if (auto && level !in 1..5) UNKNOWN_LEVEL else level.coerceIn(0, 9).toString()
         val foreground = DockBarPalette.foreground(darkIcons)
-        fan.setTint(if (stopped) DockBarPalette.offColor(darkIcons) else foreground)
+        if (statusBar) {
+            fan.alpha = if (stopped) 153 else 255
+        } else {
+            fan.setTint(if (stopped) DockBarPalette.offColor(darkIcons) else foreground)
+        }
         // 深浅底使用评审稿的两种蓝色，保持小字在两种背景上的对比度。
         autoMark.setTint(if (darkIcons) 0xFF125BA8.toInt() else 0xFF79B8FF.toInt())
         number.color = foreground
@@ -51,6 +61,7 @@ internal class FanDockButton(context: Context, private val iconPx: Int) : View(c
             else -> "手动风量 ${shownLevel} 档"
         }
         invalidate()
+        return shownLevel
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -62,7 +73,11 @@ internal class FanDockButton(context: Context, private val iconPx: Int) : View(c
         canvas.scale(size / 64f, size / 64f)
         fan.draw(canvas)
         if (auto) autoMark.draw(canvas)
-        canvas.drawText(shownLevel, 55f, 55f, number)
+        if (!statusBar) canvas.drawText(shownLevel, 55f, 55f, number)
         canvas.restoreToCount(saved)
+    }
+
+    companion object {
+        const val UNKNOWN_LEVEL = "–"
     }
 }

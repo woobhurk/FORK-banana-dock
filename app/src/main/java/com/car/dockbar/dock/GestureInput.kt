@@ -14,9 +14,14 @@ object GestureInput {
         onAction: (DockAction) -> Unit,
         onSettled: () -> Unit,
     ) {
-        view.setOnClickListener(null)
-        view.setOnLongClickListener(null)
-        view.isLongClickable = false
+        // 无障碍点击走同一套动作；触屏手势由自定义长按计时处理。
+        view.setOnClickListener(binding.tap?.let { action ->
+            View.OnClickListener { onAction(action); onSettled() }
+        })
+        view.setOnLongClickListener(binding.longPress?.let { action ->
+            View.OnLongClickListener { onAction(action); onSettled(); true }
+        })
+        view.isLongClickable = binding.longPress != null
         val slop = ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
         var tracking = false
         var longFired = false
