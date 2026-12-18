@@ -66,22 +66,22 @@ private fun tapLong(tap: DockAction, longPress: DockAction) =
     GestureBinding(tap = tap, longPress = longPress)
 
 private fun iconFor(action: String): Int = when (action) {
-    "home" -> R.drawable.ic_solid_dock_home
-    "music" -> R.drawable.ic_solid_music_note
-    "lyric" -> R.drawable.ic_solid_dock_lyrics
-    "volume" -> R.drawable.ic_solid_volume
-    "settings" -> R.drawable.ic_solid_dock_car
-    "app_drawer" -> R.drawable.ic_solid_dock_apps
-    "air" -> R.drawable.ic_solid_blowing_facefoot
-    "fan_combo" -> R.drawable.ic_solid_dock_fan
-    "vent" -> R.drawable.ic_solid_seat_feng_03
-    "seat" -> R.drawable.ic_solid_seat_open
-    "seat_heat" -> R.drawable.ic_solid_seat_hot_03
-    "recirc" -> R.drawable.ic_solid_ac_cycle_inner
-    "defrost_front" -> R.drawable.ic_solid_defrost
-    "defrost_rear" -> R.drawable.ic_solid_rear_defrost
-    "steering_heat" -> R.drawable.ic_solid_sw_heat_03
-    else -> R.drawable.ic_solid_dock_car
+    "home" -> R.drawable.ic_default_solid_dock_home
+    "music" -> R.drawable.ic_default_solid_music_note
+    "lyric" -> R.drawable.ic_default_solid_dock_lyrics
+    "volume" -> R.drawable.ic_default_solid_volume
+    "settings" -> R.drawable.ic_default_solid_dock_car
+    "app_drawer" -> R.drawable.ic_default_solid_dock_apps
+    "air" -> R.drawable.ic_default_solid_blowing_facefoot
+    "fan_combo" -> R.drawable.ic_default_solid_dock_fan
+    "vent" -> R.drawable.ic_default_solid_seat_feng_03
+    "seat" -> R.drawable.ic_default_solid_seat_open
+    "seat_heat" -> R.drawable.ic_default_solid_seat_hot_03
+    "recirc" -> R.drawable.ic_default_solid_ac_cycle_inner
+    "defrost_front" -> R.drawable.ic_default_solid_defrost
+    "defrost_rear" -> R.drawable.ic_default_solid_rear_defrost
+    "steering_heat" -> R.drawable.ic_default_solid_sw_heat_03
+    else -> R.drawable.ic_default_solid_dock_car
 }
 
 private fun iconWidget(
@@ -142,8 +142,8 @@ private fun comboWidget(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val minusView = DockIconView(ctx, R.drawable.ic_solid_chevron_left, arrow)
-        val plusView = DockIconView(ctx, R.drawable.ic_solid_chevron_right, arrow)
+        val minusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_left, arrow)
+        val plusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_right, arrow)
         if (spec.arrowHitPx > 0) {
             // 风速：箭头列按点击宽度固定，数值列吃掉剩余空间，避免三等分把两侧撑空。
             val side = LinearLayout.LayoutParams(spec.arrowHitPx, LinearLayout.LayoutParams.MATCH_PARENT)
@@ -190,7 +190,7 @@ private fun mounted(
 )
 
 private object VolumeWidget : DockWidget {
-    override val spec = spec(Builtin.VOLUME, R.drawable.ic_solid_volume, BindKind.VOLUME)
+    override val spec = spec(Builtin.VOLUME, R.drawable.ic_default_solid_volume, BindKind.VOLUME)
     override fun defaultGestures() = root(tap(DockAction.ShowPopup("volume")))
     override fun bind(mounted: MountedEntry, snapshot: DockSnapshot) {
         (mounted.view as? VolumeDockButton)?.setLevel(snapshot.volumeLevel)
@@ -245,7 +245,7 @@ internal object AppWidget : DockWidget {
     override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
         val view = DockIconView(ctx, 0, DockMetrics.appIconSizePx(iconPx))
         runCatching { view.setDynamic(ctx.packageManager.getApplicationIcon(entry.action)) }
-            .onFailure { runCatching { view.setIcon(R.drawable.ic_solid_dock_car) } }
+            .onFailure { runCatching { view.setIcon(R.drawable.ic_default_solid_dock_car) } }
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
             .copy(span = entry.span.coerceIn(1, 6), separator = false)
     }
@@ -254,11 +254,11 @@ internal object AppWidget : DockWidget {
 internal class MissingWidget(action: String) : DockWidget {
     override val spec = WidgetSpec(
         action = action, label = "", span = 1, separatorBefore = false, hint = "",
-        catalogIcon = R.drawable.ic_solid_dock_car,
+        catalogIcon = R.drawable.ic_default_solid_dock_car,
     )
     override fun defaultGestures() = emptyMap<String, GestureBinding>()
     override fun create(ctx: Context, entry: DockEntry, iconPx: Int): MountedEntry {
-        val view = DockIconView(ctx, R.drawable.ic_solid_dock_car, iconPx)
+        val view = DockIconView(ctx, R.drawable.ic_default_solid_dock_car, iconPx)
         return mounted(this, entry, view, emptyMap(), null)
     }
 }
@@ -306,7 +306,7 @@ internal object BuiltinWidgets {
 private fun paintIcon(view: DockIconView, kind: BindKind, snapshot: DockSnapshot) {
     when (kind) {
         BindKind.RECIRC -> view.setIcon(
-            if (snapshot.recircInside) R.drawable.ic_solid_ac_cycle_inner else R.drawable.ic_solid_ac_cycle_outer
+            if (snapshot.recircInside) R.drawable.ic_default_solid_ac_cycle_inner else R.drawable.ic_default_solid_ac_cycle_outer
         )
         BindKind.AIR -> {
             val power = snapshot.powerState

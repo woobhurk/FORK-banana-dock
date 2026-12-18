@@ -80,13 +80,13 @@ class AirDirectionPopup(private val ctx: Context) {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
-        btnFace = makeIconBtn(R.drawable.ic_solid_blowing_off, "吹脸").apply {
+        btnFace = makeIconBtn(R.drawable.ic_default_solid_blowing_off, "吹脸").apply {
             setOnClickListener { toggle(AirFlowDrawable.FACE) }
         }
-        btnFoot = makeIconBtn(R.drawable.ic_solid_blowing_off, "吹脚").apply {
+        btnFoot = makeIconBtn(R.drawable.ic_default_solid_blowing_off, "吹脚").apply {
             setOnClickListener { toggle(AirFlowDrawable.FOOT) }
         }
-        btnDefrost = makeIconBtn(R.drawable.ic_solid_blowing_off, "吹前挡").apply {
+        btnDefrost = makeIconBtn(R.drawable.ic_default_solid_blowing_off, "吹前挡").apply {
             setOnClickListener { toggle(AirFlowDrawable.DEFROST) }
         }
         // 顺序：① 吹前挡 ② 吹脸 ③ 吹脚
@@ -130,15 +130,15 @@ class AirDirectionPopup(private val ctx: Context) {
         val foot = bits and AirFlowDrawable.FOOT != 0
         val defrost = bits and AirFlowDrawable.DEFROST != 0
         btnFace?.apply {
-            setIcon(if (face) R.drawable.ic_solid_blowing_face else R.drawable.ic_solid_blowing_off)
+            setIcon(if (face) R.drawable.ic_default_solid_blowing_face else R.drawable.ic_default_solid_blowing_off)
             setActive(face)
         }
         btnFoot?.apply {
-            setIcon(if (foot) R.drawable.ic_solid_blowing_foot else R.drawable.ic_solid_blowing_off)
+            setIcon(if (foot) R.drawable.ic_default_solid_blowing_foot else R.drawable.ic_default_solid_blowing_off)
             setActive(foot)
         }
         btnDefrost?.apply {
-            setIcon(if (defrost) R.drawable.ic_solid_blowing_window else R.drawable.ic_solid_blowing_off)
+            setIcon(if (defrost) R.drawable.ic_default_solid_blowing_window else R.drawable.ic_default_solid_blowing_off)
             setActive(defrost)
         }
     }

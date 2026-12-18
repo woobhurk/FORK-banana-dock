@@ -82,7 +82,7 @@ internal object ConfigBackupFormat {
         percent(appearance, "overlayTransparency", "overlay_transparency", "叠层透明度", 50),
         scale("iconScale", "icon_scale", "图标缩放"),
         Field(appearance, "dockIconTheme", Prefs.DOCK_ICON_THEME_KEY, "Dock 图标主题",
-            DockIconTheme.SOLID.id, { DockIconTheme.fromId(it as? String)?.id }),
+            DockIconTheme.DEFAULT_SOLID.id, { DockIconTheme.fromId(it as? String)?.id }),
         scale("textScale", "text_scale", "文字缩放"),
         bool(appearance, "showSeparators", "show_separators", "显示分隔线", true),
         millis(interaction, "longPressDelayMs", "dock_long_press_delay_ms", "长按延迟", 350L,

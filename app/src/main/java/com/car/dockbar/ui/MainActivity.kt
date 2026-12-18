@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
         PageSpec(SECTION_APPS, "隐藏 Dock 应用", R.drawable.ic_nav_list, R.layout.settings_page_resident, ::ResidentSettingsPage),
         PageSpec(SECTION_LYRIC, "歌词悬浮窗", R.drawable.ic_nav_doc, 0, ::LyricsSettingsPage, NavGroup.WIDGETS),
         PageSpec(
-            SECTION_STATUS_BAR_TEMPERATURE, "状态栏温度", R.drawable.ic_solid_status_temperature_outdoor, 0,
+            SECTION_STATUS_BAR_TEMPERATURE, "状态栏温度", R.drawable.ic_default_solid_status_temperature_outdoor, 0,
             ::StatusBarTemperatureSettingsPage, NavGroup.WIDGETS,
         ),
         PageSpec(SECTION_BACKUP, "配置备份", R.drawable.ic_nav_doc, 0, ::ConfigBackupSettingsPage, NavGroup.ADVANCED),

@@ -38,10 +38,10 @@ class TemperaturePopup(
         const val ZONE_DRIVER = "driver"
         const val ZONE_PASSENGER = "passenger"
         private val STEERING_HEAT_ICONS = intArrayOf(
-            R.drawable.ic_solid_sw_heat_off,
-            R.drawable.ic_solid_sw_heat_01,
-            R.drawable.ic_solid_sw_heat_02,
-            R.drawable.ic_solid_sw_heat_03
+            R.drawable.ic_default_solid_sw_heat_off,
+            R.drawable.ic_default_solid_sw_heat_01,
+            R.drawable.ic_default_solid_sw_heat_02,
+            R.drawable.ic_default_solid_sw_heat_03
         )
     }
 
@@ -209,19 +209,19 @@ class TemperaturePopup(
         }
         if (isDriver) {
             btnDefrostFront = funcBtn(
-                R.drawable.ic_solid_defrost_off, "前挡加热", preserveIconColors = true
+                R.drawable.ic_default_solid_defrost_off, "前挡加热", preserveIconColors = true
             ) {
                 VehicleController.toggleDefrostFront(ctx)
                 resetTimer()
             }
             btnDefrostRear = funcBtn(
-                R.drawable.ic_solid_rear_defrost_off, "后挡加热", preserveIconColors = true
+                R.drawable.ic_default_solid_rear_defrost_off, "后挡加热", preserveIconColors = true
             ) {
                 VehicleController.toggleDefrostRear(ctx)
                 resetTimer()
             }
             val fastCool = funcBtn(
-                R.drawable.ic_solid_popup_cool,
+                R.drawable.ic_default_solid_popup_cool,
                 "原厂急速降温",
                 "MAX",
             ) {
@@ -234,13 +234,13 @@ class TemperaturePopup(
             }
             acMaxButton = fastCool
             val fastHeat = funcBtn(
-                R.drawable.ic_solid_popup_heat, "极速升温", "MAX"
+                R.drawable.ic_default_solid_popup_heat, "极速升温", "MAX"
             ) {
                 VehicleController.fastHeat(ctx)
                 resetTimer()
             }
             btnSteerHeat = funcBtn(
-                R.drawable.ic_solid_sw_heat_off,
+                R.drawable.ic_default_solid_sw_heat_off,
                 "方向盘加热关闭",
                 "0",
                 preserveIconColors = true,
@@ -255,7 +255,7 @@ class TemperaturePopup(
             rightCol.addView(btnSteerHeat, funcLp())
         } else {
             btnDualSync = funcBtn(
-                R.drawable.ic_solid_popup_sync, "双温同步", "SYNC"
+                R.drawable.ic_default_solid_popup_sync, "双温同步", "SYNC"
             ) {
                 val next = VehicleController.state.tempDualOn != true
                 runCatching { VehicleController.setTempDual(ctx, next) }
@@ -265,7 +265,7 @@ class TemperaturePopup(
             }
             // 自动规则保留阈值和 AUTO，避免与立即调节座椅档位混淆。
             btnVentHot = funcBtn(
-                R.drawable.ic_solid_seat_feng_03,
+                R.drawable.ic_default_solid_seat_feng_03,
                 "高于25℃自动通风",
                 ">25℃\nAUTO",
             ) {
@@ -274,7 +274,7 @@ class TemperaturePopup(
                 resetTimer()
             }
             btnHeatCold = funcBtn(
-                R.drawable.ic_solid_seat_hot_03,
+                R.drawable.ic_default_solid_seat_hot_03,
                 "低于15℃自动加热",
                 "<15℃\nAUTO",
             ) {

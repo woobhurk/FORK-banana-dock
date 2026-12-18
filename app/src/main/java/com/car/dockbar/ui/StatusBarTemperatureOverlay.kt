@@ -195,8 +195,8 @@ internal class StatusBarTemperatureOverlay(private val service: AccessibilitySer
         private val clockMetrics = Paint.FontMetrics()
         private val iconSize = dp(22).toFloat()
         private var iconTheme = Prefs.dockIconTheme(context)
-        private var outdoorIcon = loadIcon(R.drawable.ic_solid_status_temperature_outdoor)
-        private var cabinIcon = loadIcon(R.drawable.ic_solid_status_temperature_cabin)
+        private var outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
+        private var cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
         private val iconGap = dp(7).toFloat()
         private val groupGap = dp(18).toFloat()
         private val sidePadding = dp(3).toFloat()
@@ -206,8 +206,8 @@ internal class StatusBarTemperatureOverlay(private val service: AccessibilitySer
         fun setIconTheme(theme: DockIconTheme) {
             if (iconTheme == theme) return
             iconTheme = theme
-            outdoorIcon = loadIcon(R.drawable.ic_solid_status_temperature_outdoor)
-            cabinIcon = loadIcon(R.drawable.ic_solid_status_temperature_cabin)
+            outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
+            cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
             invalidate()
         }
 

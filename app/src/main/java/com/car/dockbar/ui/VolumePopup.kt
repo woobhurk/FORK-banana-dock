@@ -160,11 +160,11 @@ class VolumePopup(private val ctx: Context) {
         return box
     }
     private fun iconFor(channel: CabinVolume.Channel): Int = when (channel) {
-        CabinVolume.MEDIA -> R.drawable.ic_solid_popup_media
-        CabinVolume.NAVI -> R.drawable.ic_solid_popup_navigation
-        CabinVolume.PHONE -> R.drawable.ic_solid_popup_phone
-        CabinVolume.VOICE -> R.drawable.ic_solid_popup_voice
-        else -> R.drawable.ic_solid_volume
+        CabinVolume.MEDIA -> R.drawable.ic_default_solid_popup_media
+        CabinVolume.NAVI -> R.drawable.ic_default_solid_popup_navigation
+        CabinVolume.PHONE -> R.drawable.ic_default_solid_popup_phone
+        CabinVolume.VOICE -> R.drawable.ic_default_solid_popup_voice
+        else -> R.drawable.ic_default_solid_volume
     }
 
     private fun stepBtn(label: String, onClick: () -> Unit): TextView = TextView(ctx).apply {

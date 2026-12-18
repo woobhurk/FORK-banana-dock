@@ -50,7 +50,7 @@ internal object AppDrawerSlotStyle {
     }
 
     fun emptyIcon(view: ImageView, sizePx: Int, color: Int) = with(view) {
-        setImageResource(Prefs.dockIconTheme(context).drawable(R.drawable.ic_solid_dock_apps))
+        setImageResource(Prefs.dockIconTheme(context).drawable(R.drawable.ic_default_solid_dock_apps))
         setColorFilter(color)
         val pad = (sizePx * 0.19f).roundToInt()
         setPadding(pad, pad, pad, pad)

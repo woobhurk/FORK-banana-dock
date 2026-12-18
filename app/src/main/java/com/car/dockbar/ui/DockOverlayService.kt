@@ -164,7 +164,7 @@ class DockOverlayService : Service() {
 
     // --- 各控件引用（同一控件可能被用户重复添加，用列表保存） ---
     private val mountedEntries = mutableListOf<MountedEntry>()
-    private var mountedIconTheme = DockIconTheme.SOLID
+    private var mountedIconTheme = DockIconTheme.DEFAULT_SOLID
     private var lastBoundSnapshot: DockSnapshot? = null
     private val mediaLevelListener: (Int) -> Unit = { _ ->
         main.post { rebind() }

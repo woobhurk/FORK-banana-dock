@@ -101,7 +101,7 @@ object Prefs {
     fun setIconScale(ctx: Context, v: Float) = editPortable(ctx) { putFloat("icon_scale", v) }
 
     internal fun dockIconTheme(ctx: Context): DockIconTheme =
-        DockIconTheme.fromId(sp(ctx).getString(DOCK_ICON_THEME_KEY, null)) ?: DockIconTheme.SOLID
+        DockIconTheme.fromId(sp(ctx).getString(DOCK_ICON_THEME_KEY, null)) ?: DockIconTheme.DEFAULT_SOLID
 
     internal fun setDockIconTheme(ctx: Context, theme: DockIconTheme) =
         editPortable(ctx) { putString(DOCK_ICON_THEME_KEY, theme.id) }

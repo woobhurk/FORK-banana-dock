@@ -189,11 +189,11 @@ class AppearanceSettingsPage(activity: MainActivity, root: LinearLayout) :
 
     private fun iconThemePreview(theme: DockIconTheme) = SpannableStringBuilder(theme.title).apply {
         val samples = intArrayOf(
-            R.drawable.ic_solid_dock_home,
-            R.drawable.ic_solid_dock_apps,
-            R.drawable.ic_solid_volume,
-            R.drawable.ic_solid_dock_fan,
-            R.drawable.ic_solid_seat_open,
+            R.drawable.ic_default_solid_dock_home,
+            R.drawable.ic_default_solid_dock_apps,
+            R.drawable.ic_default_solid_volume,
+            R.drawable.ic_default_solid_dock_fan,
+            R.drawable.ic_default_solid_seat_open,
         )
         val iconSize = dp(28)
         append("\n")

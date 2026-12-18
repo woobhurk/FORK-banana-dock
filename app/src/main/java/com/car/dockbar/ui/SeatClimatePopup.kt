@@ -189,13 +189,13 @@ class SeatClimatePopup(private val ctx: Context) {
 
     private companion object {
         val ICONS = intArrayOf(
-            R.drawable.ic_solid_seat_hot_03,
-            R.drawable.ic_solid_seat_hot_02,
-            R.drawable.ic_solid_seat_hot_01,
-            R.drawable.ic_solid_seat_off,
-            R.drawable.ic_solid_seat_feng_01,
-            R.drawable.ic_solid_seat_feng_02,
-            R.drawable.ic_solid_seat_feng_03
+            R.drawable.ic_default_solid_seat_hot_03,
+            R.drawable.ic_default_solid_seat_hot_02,
+            R.drawable.ic_default_solid_seat_hot_01,
+            R.drawable.ic_default_solid_seat_off,
+            R.drawable.ic_default_solid_seat_feng_01,
+            R.drawable.ic_default_solid_seat_feng_02,
+            R.drawable.ic_default_solid_seat_feng_03
         )
     }
 }

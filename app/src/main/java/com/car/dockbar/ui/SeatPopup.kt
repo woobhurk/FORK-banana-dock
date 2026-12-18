@@ -85,7 +85,7 @@ class SeatPopup(private val ctx: Context) {
         for (i in 0 until 3) {
             // 座椅记忆位
             val btn = DockPopupIconButton(
-                ctx, SCALE, R.drawable.ic_solid_seat_open, "座椅记忆位置 ${i + 1}", "${i + 1}"
+                ctx, SCALE, R.drawable.ic_default_solid_seat_open, "座椅记忆位置 ${i + 1}", "${i + 1}"
             ).apply {
                 minimumWidth = dp(96)
                 setOnClickListener { v ->
@@ -136,7 +136,7 @@ class SeatPopup(private val ctx: Context) {
         this.ventRow = ventRow
         // 主驾座椅通风
         btnVentDriver = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_solid_seat_off, "主驾座椅通风关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅通风关闭", "0", preserveIconColors = true
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -150,7 +150,7 @@ class SeatPopup(private val ctx: Context) {
         }
         // 副驾座椅通风
         btnVentPassenger = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_solid_seat_off, "副驾座椅通风关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅通风关闭", "0", preserveIconColors = true
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -178,7 +178,7 @@ class SeatPopup(private val ctx: Context) {
         }
         // 主驾座椅加热
         btnHeatDriver = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_solid_seat_off, "主驾座椅加热关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅加热关闭", "0", preserveIconColors = true
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -192,7 +192,7 @@ class SeatPopup(private val ctx: Context) {
         }
         // 副驾座椅加热
         btnHeatPassenger = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_solid_seat_off, "副驾座椅加热关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅加热关闭", "0", preserveIconColors = true
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -245,10 +245,10 @@ class SeatPopup(private val ctx: Context) {
         btnVentPassenger?.visibility = if (passengerVentVisible) View.VISIBLE else View.INVISIBLE
         btnVentDriver?.let {
             it.setIcon(when (st.seatVent) {
-                1 -> R.drawable.ic_solid_seat_feng_01
-                2 -> R.drawable.ic_solid_seat_feng_02
-                3 -> R.drawable.ic_solid_seat_feng_03
-                else -> R.drawable.ic_solid_seat_off
+                1 -> R.drawable.ic_default_solid_seat_feng_01
+                2 -> R.drawable.ic_default_solid_seat_feng_02
+                3 -> R.drawable.ic_default_solid_seat_feng_03
+                else -> R.drawable.ic_default_solid_seat_off
             })
             it.setCaption(if (st.seatVent > 0) "${st.seatVent}" else "0")
             it.contentDescription = if (st.seatVent > 0) "主驾座椅通风 ${st.seatVent} 档" else "主驾座椅通风关闭"
@@ -256,10 +256,10 @@ class SeatPopup(private val ctx: Context) {
         }
         btnVentPassenger?.let {
             it.setIcon(when (st.seatVentPassenger) {
-                1 -> R.drawable.ic_solid_seat_feng_01
-                2 -> R.drawable.ic_solid_seat_feng_02
-                3 -> R.drawable.ic_solid_seat_feng_03
-                else -> R.drawable.ic_solid_seat_off
+                1 -> R.drawable.ic_default_solid_seat_feng_01
+                2 -> R.drawable.ic_default_solid_seat_feng_02
+                3 -> R.drawable.ic_default_solid_seat_feng_03
+                else -> R.drawable.ic_default_solid_seat_off
             })
             it.setCaption(if (st.seatVentPassenger > 0) "${st.seatVentPassenger}" else "0")
             it.contentDescription = if (st.seatVentPassenger > 0) "副驾座椅通风 ${st.seatVentPassenger} 档" else "副驾座椅通风关闭"
@@ -267,10 +267,10 @@ class SeatPopup(private val ctx: Context) {
         }
         btnHeatDriver?.let {
             it.setIcon(when (st.seatHeat) {
-                1 -> R.drawable.ic_solid_seat_hot_01
-                2 -> R.drawable.ic_solid_seat_hot_02
-                3 -> R.drawable.ic_solid_seat_hot_03
-                else -> R.drawable.ic_solid_seat_off
+                1 -> R.drawable.ic_default_solid_seat_hot_01
+                2 -> R.drawable.ic_default_solid_seat_hot_02
+                3 -> R.drawable.ic_default_solid_seat_hot_03
+                else -> R.drawable.ic_default_solid_seat_off
             })
             it.setCaption(if (st.seatHeat > 0) "${st.seatHeat}" else "0")
             it.contentDescription = if (st.seatHeat > 0) "主驾座椅加热 ${st.seatHeat} 档" else "主驾座椅加热关闭"
@@ -278,10 +278,10 @@ class SeatPopup(private val ctx: Context) {
         }
         btnHeatPassenger?.let {
             it.setIcon(when (st.seatHeatPassenger) {
-                1 -> R.drawable.ic_solid_seat_hot_01
-                2 -> R.drawable.ic_solid_seat_hot_02
-                3 -> R.drawable.ic_solid_seat_hot_03
-                else -> R.drawable.ic_solid_seat_off
+                1 -> R.drawable.ic_default_solid_seat_hot_01
+                2 -> R.drawable.ic_default_solid_seat_hot_02
+                3 -> R.drawable.ic_default_solid_seat_hot_03
+                else -> R.drawable.ic_default_solid_seat_off
             })
             it.setCaption(if (st.seatHeatPassenger > 0) "${st.seatHeatPassenger}" else "0")
             it.contentDescription = if (st.seatHeatPassenger > 0) "副驾座椅加热 ${st.seatHeatPassenger} 档" else "副驾座椅加热关闭"
