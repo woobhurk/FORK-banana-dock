@@ -32,9 +32,9 @@ internal class DockBarPalette(val darkIcons: Boolean, val accent: Int) {
 /**
  * Dock 栏根容器。
  *
- * 布局采用**固定项 + 唯一弹性项**：
- *  - 固定项：1 槽 98px、3 槽温度组合 290px、风速组合 176px —— 恒定不伸缩；
- *  - 弹性项（音乐卡）：宽度 = 总宽 - 全部固定项，钳到 295~500px。
+ * 先按基准宽度计算音乐卡余量，再按各固定项的宽度比例分配剩余空间：
+ *  - 固定项基准：1 槽 98px、3 槽温度组合 290px、风速组合 176px；
+ *  - 弹性项（音乐卡）：取 295~500px 内的余量，不超过栏宽。
  * 条目宽度由 [Lp.fixedWidthPx] / [Lp.flexMinPx]+[Lp.flexMaxPx] 决定；[Lp.span] 是元数据。
  *
  * 同时它自己绘制：
@@ -49,8 +49,8 @@ class DockLayout @JvmOverloads constructor(
     /**
      * 布局采用**固定项 + 唯一弹性项（音乐卡）**。
      *
-     * @param fixedWidthPx >0 = 该条目锁死固定宽度（px）。
-     *   1 槽项 98、3 槽温度组合 290、风速组合 176 —— 这些宽度**不随音乐卡伸缩**。
+     * @param fixedWidthPx >0 = 固定项分配剩余宽度时的基准（px）。
+     *   1 槽项 98、3 槽温度组合 290、风速组合 176。
      * @param flexMinPx / flexMaxPx >0 = 弹性区间：该条目宽度 = 总宽 - 全部固定项，
      *   再钳到 [flexMinPx, flexMaxPx]。当前只有音乐卡用（295~500px）。
      *   音乐卡钳到上限后多出的空间、或保住下限后缺的空间，
@@ -136,7 +136,7 @@ class DockLayout @JvmOverloads constructor(
 
     /**
      * 添加一个条目。
-     * @param fixedWidthPx >0 = 锁死固定宽度（px）。
+     * @param fixedWidthPx >0 = 固定项基准宽度（px）。
      * @param flexMinPx / flexMaxPx >0 = 弹性区间（音乐卡 295~500）。
      */
     fun addItem(
@@ -293,8 +293,7 @@ class DockLayout @JvmOverloads constructor(
             rights = IntArray(childCount)
         }
 
-        // 固定项按固定宽度布局，音乐卡宽度限制在 295~500px。
-        // 音乐卡超出弹性区间时，固定项按比例分配剩余宽度或补足缺口。
+        // 汇总基准宽度，音乐卡分配后各固定项按比例切分剩余宽度。
         var fixedTotal = 0
         var flexIdx = -1
         var flexMin = 0
@@ -310,7 +309,7 @@ class DockLayout @JvmOverloads constructor(
             }
         }
 
-        // 无音乐卡时也按比例分摊整栏宽度；不改变子控件图标、文字尺寸。
+        // 无音乐卡时也按比例分配；各控件以实测槽宽决定内部布局。
         val plan = DockWidthPlan.create(w, fixedTotal, flexIdx >= 0, flexMin, flexMax)
         val musicW = plan.flexWidth
         val scale = plan.fixedScale

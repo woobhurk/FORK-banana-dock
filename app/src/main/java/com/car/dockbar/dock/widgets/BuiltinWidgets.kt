@@ -33,6 +33,7 @@ import com.car.dockbar.ui.VolumeDockButton
 import com.car.dockbar.ui.mediaVolumeDescription
 import com.car.dockbar.util.Prefs
 import com.car.dockbar.vehicle.VehicleController.PowerState
+import kotlin.math.roundToInt
 
 private fun spec(
     builtin: Builtin,
@@ -154,18 +155,38 @@ private fun comboWidget(
             DockValueView(ctx, 25f * text, 16f * text, 12f * text)
         }
         val arrow = if (spec.arrowPx > 0) spec.arrowPx else iconPx
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
         val minusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_left, arrow, iconTheme = iconTheme).apply {
             contentDescription = "${spec.label}降低一档"
         }
         val plusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_right, arrow, iconTheme = iconTheme).apply {
             contentDescription = "${spec.label}增加一档"
         }
+        val box = object : LinearLayout(ctx) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                if (spec.arrowHitPx > 0) {
+                    val widthPx = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                        spec.fixedWidthPx
+                    } else MeasureSpec.getSize(widthMeasureSpec)
+                    // 窄槽按设计比例分配点击区，边列不能挤掉中间的风量按钮。
+                    val scale = widthPx.coerceAtMost(spec.fixedWidthPx).toFloat() / spec.fixedWidthPx
+                    val sidePx = (spec.arrowHitPx * scale).roundToInt()
+                        .coerceAtMost((widthPx - 1).coerceAtLeast(0) / 2)
+                    val heightPx = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                        arrow
+                    } else MeasureSpec.getSize(heightMeasureSpec)
+                    val arrowPx = minOf((arrow * scale).roundToInt(), sidePx, heightPx)
+                    minusView.layoutParams.width = sidePx
+                    plusView.layoutParams.width = sidePx
+                    minusView.setIconSizePx(arrowPx)
+                    plusView.setIconSizePx(arrowPx)
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         if (spec.arrowHitPx > 0) {
-            // 风速：箭头列按点击宽度固定，数值列吃掉剩余空间，避免三等分把两侧撑空。
             val side = LinearLayout.LayoutParams(spec.arrowHitPx, LinearLayout.LayoutParams.MATCH_PARENT)
             val middle = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             box.addView(minusView, side)

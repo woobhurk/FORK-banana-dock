@@ -643,11 +643,10 @@ class DockOverlayService : Service() {
         populateDock(layout)
 
         // --- 窗口参数：窗体级透明（PixelFormat.TRANSLUCENT = 每像素 Alpha） ---
-        val dw = Prefs.dockWidthPx(ctx)
-        val dh = Prefs.dockHeightPx(ctx)
+        val size = DockWindowSize.read(ctx)
         val p = WindowManager.LayoutParams(
-            if (dw > 0) dw else WindowManager.LayoutParams.MATCH_PARENT,
-            dh,
+            size.widthParam,
+            size.heightPx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // 对齐吉利 dock 的 0x40028：不抢焦点 + 非模态 + 监听窗外点击
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -660,9 +659,9 @@ class DockOverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 0
-            y = computeY(dh)
+            y = computeY(size.heightPx)
         }
-        logWindowGeometry(dh, p.y)
+        logWindowGeometry(p)
 
         root = layout
         params = p
@@ -673,7 +672,7 @@ class DockOverlayService : Service() {
             viewAttached = true
             attached = true
             lastError = ""
-            Logx.d("Dock 已挂载：${if (dw > 0) dw else "MATCH_PARENT"}×$dh @ y=${p.y}")
+            Logx.d("Dock 已挂载：${if (p.width > 0) p.width else "MATCH_PARENT"}×${p.height} @ y=${p.y}")
             startContrast()
             setupStateMachine()
             refreshLyricIcons()
@@ -1209,11 +1208,11 @@ class DockOverlayService : Service() {
     }
 
     /** 建窗时打一次窗口几何信息（调试用，不参与高频轮询） */
-    private fun logWindowGeometry(height: Int, y: Int) {
-        val dw = Prefs.dockWidthPx(this)
+    private fun logWindowGeometry(params: WindowManager.LayoutParams) {
+        val width = if (params.width > 0) params.width.toString() else "MATCH_PARENT"
         Logx.d(
-            "Dock：宽${if (dw > 0) dw else "MATCH_PARENT"} 高$height　" +
-                    "屏幕高${Prefs.screenHeightPx(this)} 距边${Prefs.dockMarginPx(this)} y=$y"
+            "Dock：宽$width 高${params.height}　" +
+                    "屏幕高${Prefs.screenHeightPx(this)} 距边${Prefs.dockMarginPx(this)} y=${params.y}"
         )
     }
 

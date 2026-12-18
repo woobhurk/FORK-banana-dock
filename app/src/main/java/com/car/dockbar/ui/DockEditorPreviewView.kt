@@ -35,7 +35,7 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val target = RectF()
     private var bitmap: Bitmap? = null
-    private var itemRects = emptyList<Rect>()
+    private var itemRects = emptyList<RectF>()
     private var entries = emptyList<DockEntry>()
     private var gap: Int? = null
     private val density = resources.displayMetrics.density
@@ -59,11 +59,10 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
     }
 
     fun render(items: List<DockEntry>, nativeWidth: Int? = null) {
-        entries = items.toList()
-        gap = null
         val ctx = context.applicationContext
-        val width = nativeWidth ?: (Prefs.dockWidthPx(ctx).takeIf { it > 0 }?.coerceIn(320, 4096) ?: 1920)
-        val height = Prefs.dockHeightPx(ctx).coerceIn(40, 512)
+        val size = DockWindowSize.read(ctx)
+        val widthPx = nativeWidth ?: size.layoutWidthPx(context)
+        val heightPx = size.heightPx.coerceAtLeast(1)
         val layout = DockLayout(ctx).apply { applyAppearance() }
         val palette = layout.previewPalette(backdropColor)
         // 每次显式渲染刷新一次媒体读值，整批条目复用同一快照。
@@ -77,22 +76,33 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
                 mounted.flexMinPx, mounted.flexMaxPx)
         }
         layout.applyPalette(palette)
-        layout.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
-        layout.layout(0, 0, width, height)
-        candidateFocus = if (items.size == 1 && layout.getChildAt(0) is DockIconView) {
-            val icon = (layout.getChildAt(0) as DockIconView).image
-            Rect(icon.left, icon.top, icon.right, icon.bottom).apply { intersect(0, 0, width, height) }
-        } else null
-        itemRects = (0 until layout.childCount).map { i ->
-            val child = layout.getChildAt(i)
-            Rect(child.left, child.top, child.right, child.bottom)
-        }
-        val next = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        layout.measure(MeasureSpec.makeMeasureSpec(widthPx, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.EXACTLY))
+        layout.layout(0, 0, widthPx, heightPx)
+
+        // 位图上限只限制采样分辨率；条目仍按运行窗口尺寸排版。
+        val bitmapScale = minOf(1f, 4096f / widthPx, 512f / heightPx)
+        val next = Bitmap.createBitmap(
+            (widthPx * bitmapScale).roundToInt().coerceAtLeast(1),
+            (heightPx * bitmapScale).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        val scaleX = next.width.toFloat() / widthPx
+        val scaleY = next.height.toFloat() / heightPx
         val canvas = Canvas(next)
         if (nativeWidth != null) canvas.drawColor(backdropColor)
+        canvas.scale(scaleX, scaleY)
         layout.draw(canvas)
-        // Old bitmaps are released by GC rather than recycled while RenderThread may still use them.
+
+        fun View.bitmapBounds() = RectF(left * scaleX, top * scaleY, right * scaleX, bottom * scaleY)
+        candidateFocus = if (items.size == 1 && layout.getChildAt(0) is DockIconView) {
+            val icon = (layout.getChildAt(0) as DockIconView).image
+            icon.bitmapBounds().clipToBitmap(next)
+        } else null
+        itemRects = (0 until layout.childCount).map { layout.getChildAt(it).bitmapBounds() }
+        entries = items.toList()
+        gap = null
+        // 旧位图由 GC 回收，避免渲染线程仍在使用时被主动释放。
         bitmap = next
         updateTarget()
         invalidate()
@@ -109,9 +119,12 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
         sample.render(listOf(entry), nativeWidth)
         val image = requireNotNull(sample.bitmap)
         val crop = sample.candidateFocus
-        return if (crop != null && crop.width() > 0 && crop.height() > 0)
+        return if (crop != null)
             Bitmap.createBitmap(image, crop.left, crop.top, crop.width(), crop.height()) else image
     }
+
+    private fun RectF.clipToBitmap(image: Bitmap): Rect? =
+        Rect().also(::roundOut).takeIf { it.intersect(0, 0, image.width, image.height) }
 
     private fun updateTarget() {
         val image = bitmap ?: return
@@ -143,8 +156,9 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
             canvas.drawText(text, (width - paint.measureText(text)) / 2f, height / 2f + 5 * density, paint)
         }
         gap?.let { index ->
-            val imageX = if (index <= 0) 0 else itemRects.getOrNull(index - 1)?.right ?: image.width
-            val x = (target.left + imageX.toFloat() / image.width * target.width()).coerceIn(target.left + density, target.right - density)
+            val imageX = if (index <= 0) 0f else itemRects.getOrNull(index - 1)?.right ?: image.width.toFloat()
+            val inset = density.coerceAtMost(target.width() / 2f)
+            val x = target.left + (imageX / image.width * target.width()).coerceIn(inset, target.width() - inset)
             paint.color = context.getColor(R.color.settings_accent)
             paint.strokeWidth = 3 * density
             canvas.drawLine(x, target.top - 5 * density, x, target.bottom + 5 * density, paint)
@@ -154,28 +168,31 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
     private fun itemAt(x: Float, y: Float): Int {
         val image = bitmap ?: return -1
         if (!target.contains(x, y)) return -1
-        val nativeX = (x - target.left) / target.width() * image.width
-        return itemRects.indexOfFirst { nativeX >= it.left && nativeX < it.right }
+        val imageX = (x - target.left) / target.width() * image.width
+        return itemRects.indexOfFirst { imageX >= it.left && imageX < it.right }
     }
 
     private fun insertionAt(x: Float): Int {
         val image = bitmap ?: return 0
-        val nativeX = (x - target.left) / target.width().coerceAtLeast(1f) * image.width
-        val index = itemRects.indexOfFirst { nativeX < it.exactCenterX() }
+        val imageX = (x - target.left) / target.width() * image.width
+        val index = itemRects.indexOfFirst { imageX < it.centerX() }
         return if (index < 0) entries.size else index
     }
 
     private fun itemShadow(index: Int): DragShadowBuilder = object : DragShadowBuilder(this) {
-        private val src = itemRects[index]
+        private val bounds = itemRects[index]
         private val image = bitmap
+        private val src = image?.let { bounds.clipToBitmap(it) }
         private val factor = (target.height() / (image?.height ?: 1)).coerceAtMost(1f)
         override fun onProvideShadowMetrics(size: Point, touch: Point) {
-            size.set((src.width() * factor).roundToInt().coerceAtLeast(1),
-                (src.height() * factor).roundToInt().coerceAtLeast(1))
+            size.set((bounds.width() * factor).roundToInt().coerceAtLeast(1),
+                (bounds.height() * factor).roundToInt().coerceAtLeast(1))
             touch.set(size.x / 2, size.y / 2)
         }
         override fun onDrawShadow(canvas: Canvas) {
-            image?.let { canvas.drawBitmap(it, src, Rect(0, 0, canvas.width, canvas.height), paint) }
+            if (image != null && src != null) {
+                canvas.drawBitmap(image, src, Rect(0, 0, canvas.width, canvas.height), paint)
+            }
         }
     }
 
