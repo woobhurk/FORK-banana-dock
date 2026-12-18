@@ -68,6 +68,8 @@ object Prefs {
     internal const val STATUS_BAR_ORDER_KEY = "status_bar_order"
     internal const val STATUS_BAR_HIDDEN_KEY = "status_bar_hidden"
     internal const val STATUS_BAR_ICON_THEME_KEY = "status_bar_icon_theme"
+    internal const val STATUS_BAR_SHADOW_KEY = "status_bar_shadow_enabled"
+    internal const val DEFAULT_STATUS_BAR_SHADOW_ENABLED = true
     internal const val STATUS_BAR_TEMPERATURE_MAX_X_PX = 1920 - 1
     internal const val STATUS_BAR_TEMPERATURE_MAX_Y_PX = 1080 - 1
 
@@ -105,12 +107,19 @@ object Prefs {
     internal fun setStatusBarIconTheme(ctx: Context, theme: DockIconTheme?) =
         editPortable(ctx) { putString(STATUS_BAR_ICON_THEME_KEY, theme?.id) }
 
+    internal fun statusBarShadowEnabled(ctx: Context): Boolean =
+        sp(ctx).getBoolean(STATUS_BAR_SHADOW_KEY, DEFAULT_STATUS_BAR_SHADOW_ENABLED)
+
+    internal fun setStatusBarShadowEnabled(ctx: Context, enabled: Boolean) =
+        editPortable(ctx) { putBoolean(STATUS_BAR_SHADOW_KEY, enabled) }
+
     internal fun resetStatusBar(ctx: Context) = editPortable(ctx) {
         remove(STATUS_BAR_TEMPERATURE_X_KEY)
         remove(STATUS_BAR_TEMPERATURE_Y_KEY)
         remove(STATUS_BAR_ORDER_KEY)
         remove(STATUS_BAR_HIDDEN_KEY)
         remove(STATUS_BAR_ICON_THEME_KEY)
+        remove(STATUS_BAR_SHADOW_KEY)
     }
 
     // ---------------- Dock 外观 ----------------

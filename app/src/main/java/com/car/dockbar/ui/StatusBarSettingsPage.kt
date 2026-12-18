@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.RadioGroup
 import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.appcompat.widget.AppCompatRadioButton
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockIconTheme
@@ -26,25 +27,35 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
         isSaveEnabled = false
     }
     private val themeIds = (listOf(null) + DockIconTheme.entries).associateWith { View.generateViewId() }
+    private lateinit var shadowSwitch: SwitchCompat
 
     override fun buildLayout() {
         object : SettingsPageLayout(activity) {
             fun build() {
                 val reset = secondaryButton("恢复状态栏默认设置") {
                     Prefs.resetStatusBar(this@StatusBarSettingsPage)
+                    shadowSwitch.isChecked = Prefs.statusBarShadowEnabled(activity)
                     refreshOverlay()
                     showButtonRows()
                     showPositionSliders()
                     showSelectedTheme()
                 }
-                heading(root, "状态栏", "设置按钮显示、顺序、图标和位置。", reset)
+                heading(root, "状态栏", "设置按钮显示、顺序、外观和位置。", reset)
                 val left = column()
                 val right = column()
                 root.addView(settingsColumns(activity, left, right), params())
                 card(left, "按钮显示与顺序", "勾选要显示的按钮。车内外温度作为一组固定在首位。")
                     .addView(buttonRows, params(8))
-                card(right, "图标主题", "可跟随 Dock，也可单独设置状态栏。")
-                    .addView(themeChoices, params(8))
+                val appearance = card(right, "外观", "图标主题可跟随 Dock，也可单独设置。")
+                appearance.addView(themeChoices, params(8))
+                shadowSwitch = addSwitchRow(
+                    appearance, "显示阴影", Prefs.statusBarShadowEnabled(activity), reloadDock = false,
+                ) { enabled ->
+                    if (Prefs.statusBarShadowEnabled(activity) != enabled) {
+                        Prefs.setStatusBarShadowEnabled(activity, enabled)
+                        refreshOverlay()
+                    }
+                }
                 card(right, "显示位置", "以 1920 × 1080 屏幕左上角为原点，位置仅保存在本机。")
                     .addView(positionRows, params(8))
             }

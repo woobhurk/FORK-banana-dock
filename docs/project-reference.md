@@ -89,9 +89,11 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 
 状态栏默认跟随 Dock 图标主题，也可单独选择实心、空心或简洁。音量、座椅通风和风量复用所选主题的 Dock 矢量轮廓，通过独立的状态栏配色区分：音量用暖金色，座椅用淡紫色并以蓝色／橙色表示通风／加热档位，风量用青绿色。音量与风量的白色大数字紧邻图标右侧，与车内外温度同字号、同基线；风量的 AUTO 标记保留在图标上。Dock 的图标颜色和角标布局独立于状态栏。
 
+「显示阴影」默认开启，统一为图标、数字、AUTO 标记和分隔线添加约 2dp 模糊、向下偏移 1dp 的黑色阴影。切换开关不改变布局，也不影响 Dock。
+
 状态栏各项按可显示的数值范围紧凑定宽，车内外温度各自保留可容纳负号和一位小数的数值槽。音量按挂载时系统支持的档位位数定宽，风量仅预留一位档位或未知标记所需的宽度。读数变化不移动图标、按钮和分隔线；超出预留的读数在原槽内横向收紧。
 
-左右、上下位置滑杆以 1920 × 1080 屏幕左上角为原点，分别覆盖 0–1919 px 和 0–1079 px，按实际屏幕尺寸换算并限制在可完整显示状态栏的区域内。调节立即保存到本机。点击「恢复状态栏默认设置」复位顺序、显隐、图标主题和位置，默认位于原厂时钟右侧并贴顶。
+左右、上下位置滑杆以 1920 × 1080 屏幕左上角为原点，分别覆盖 0–1919 px 和 0–1079 px，按实际屏幕尺寸换算并限制在可完整显示状态栏的区域内。调节立即保存到本机。点击「恢复状态栏默认设置」复位顺序、显隐、图标主题、阴影和位置，默认位于原厂时钟右侧并贴顶。
 
 当前宿主保留的布局约束：
 
@@ -119,18 +121,18 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 
 - 「高级设置 → 配置备份」在可用宽度充足时左列显示导入和本机恢复点、右列显示导出，窄屏纵向排列。导入先预览变更及无法启动的应用，再勾选并确认。布局、快捷应用槽位、黑名单按整组替换，其他设置按文件中给出的字段覆盖。无法启动的应用按原槽位导入。
 - 勾选配置组后，通过系统文件选择器选择文件夹，并在其中写入 UTF-8 JSON，文件名为 `banana-dock-config-yyyyMMdd-HHmmss.json`（本机时间）。Downloads 集合根目录使用 `raw:` 绝对路径创建文件；创建失败时报告导出失败，不回退到 Downloads 文档提供器的集合根目录。导出成功以文件写入并关闭为准，并提示「配置已导出。」；诊断日志记录选择结果、生成字节数和写入阶段，不记录配置内容或文件路径。
-- 备份包含 Dock 顺序与手势、六个快捷应用槽位、黑名单及上滑显隐、背景、图文缩放、Dock 图标主题、交互时长、歌词显示样式及状态栏的按钮顺序、显隐和图标主题。屏幕与窗口尺寸、位置（含状态栏 X／Y）、圆角、原厂 Dock 选择、权限、车控保护、日志和歌词联网及启动设置由本机管理。备份会包含所选应用的包名，分享前可取消勾选相关组。
-- 文件标识 `format` 为 `banana-dock-config`，`schemaVersion` 为 `6`，`sourceAppVersion` 用于展示来源。当前支持 V5 和 V6，V5 导入时保留目标车机的状态栏设置。文件结构或语义变化时，在 `ConfigBackupFormat` 添加到下一版的迁移，再提高版本号。应用的 `versionCode` 不参与文件迁移。
+- 备份包含 Dock 顺序与手势、六个快捷应用槽位、黑名单及上滑显隐、背景、图文缩放、Dock 图标主题、交互时长、歌词显示样式及状态栏的按钮顺序、显隐、图标主题和阴影开关。屏幕与窗口尺寸、位置（含状态栏 X／Y）、圆角、原厂 Dock 选择、权限、车控保护、日志和歌词联网及启动设置由本机管理。备份会包含所选应用的包名，分享前可取消勾选相关组。
+- 文件标识 `format` 为 `banana-dock-config`，`schemaVersion` 为 `7`，`sourceAppVersion` 用于展示来源。当前支持 V5–V7，V5 缺少状态栏配置、V6 缺少阴影开关时保留本机对应设置。文件结构或语义变化时，在 `ConfigBackupFormat` 添加到下一版的迁移，再提高版本号。应用的 `versionCode` 不参与文件迁移。
 - 缺少字段时保留目标车机的配置。源端未保存黑名单时，导出省略 `visibility.hiddenPackages`。显式清空则导出 `[]`。`layout.entries: []` 表示空布局，`layout.entries: null` 表示跟随目标版本默认布局。`quickApps.slots` 与本机 `app_drawer_apps_json` 使用相同的六槽结构：非空槽写 `{"package":"…"}`，空槽写 `null`。手势中的 `null` 表示禁用该动作，省略单个手势则继承控件默认。
-- `appearance.dockIconTheme` 使用 `default_solid`、`default_outline` 或 `default_simple`（兼容读取旧配置值 `solid`、`apple_outline`、`win10_sharp`）。`statusBar.iconTheme` 另外支持 `follow_dock`。`statusBar.buttonOrder` 和 `statusBar.hiddenButtons` 分别保存顺序和隐藏项；导入时温度固定第一位且不可隐藏。
+- `appearance.dockIconTheme` 使用 `default_solid`、`default_outline` 或 `default_simple`（兼容读取旧配置值 `solid`、`apple_outline`、`win10_sharp`）。`statusBar.iconTheme` 另外支持 `follow_dock`。`statusBar.buttonOrder` 和 `statusBar.hiddenButtons` 分别保存顺序和隐藏项；导入时温度固定第一位且不可隐藏。`statusBar.shadowEnabled` 使用布尔值保存阴影开关。
 - 配置读取上限为 256 KiB。预览跳过当前版本不支持的控件，并禁用不支持的显式动作；非空布局中的控件全部跳过时保持本机布局。确认导入时先保存本机恢复点，再一次提交所选配置；写盘失败时回写导入前的配置，回写失败可从「本机恢复点」重试。仅在保存成功后刷新已打开的页面和窗口。
 
-下面的 V6 备份片段将示例播放器放在第 2 槽。
+下面的 V7 备份片段将示例播放器放在第 2 槽。
 
 ```json
 {
   "format": "banana-dock-config",
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "groups": {
     "quickApps": {
       "slots": [null, {"package": "com.example.player"}, null, null, null, null]

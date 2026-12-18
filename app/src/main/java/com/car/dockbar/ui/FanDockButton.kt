@@ -16,6 +16,7 @@ internal class FanDockButton(
     iconTheme: DockIconTheme,
     private val statusBar: Boolean = false,
 ) : View(context) {
+    private val statusBarShadow = if (statusBar) StatusBarShadow.Icon(context) else null
     private val fan = requireNotNull(ContextCompat.getDrawable(
         context, iconTheme.drawable(R.drawable.ic_default_solid_dock_fan),
     )).mutate().apply {
@@ -43,14 +44,16 @@ internal class FanDockButton(
 
     fun render(level: Int, auto: Boolean, darkIcons: Boolean): String {
         val stopped = !auto && level <= 0
-        this.auto = auto
         shownLevel = if (auto && level !in 1..5) UNKNOWN_LEVEL else level.coerceIn(0, 9).toString()
         val foreground = DockBarPalette.foreground(darkIcons)
         if (statusBar) {
-            fan.alpha = if (stopped) 153 else 255
+            val alpha = if (stopped) 153 else 255
+            if (this.auto != auto || fan.alpha != alpha) statusBarShadow?.clear()
+            fan.alpha = alpha
         } else {
             fan.setTint(if (stopped) DockBarPalette.offColor(darkIcons) else foreground)
         }
+        this.auto = auto
         // 深浅底使用评审稿的两种蓝色，保持小字在两种背景上的对比度。
         autoMark.setTint(if (darkIcons) 0xFF125BA8.toInt() else 0xFF79B8FF.toInt())
         number.color = foreground
@@ -64,17 +67,33 @@ internal class FanDockButton(
         return shownLevel
     }
 
+    fun setStatusBarShadowEnabled(enabled: Boolean) {
+        val shadow = statusBarShadow ?: return
+        if (shadow.enabled == enabled) return
+        shadow.enabled = enabled
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val size = minOf(iconPx, width, height).toFloat()
         if (size <= 0f) return
         val saved = canvas.save()
         canvas.translate((width - size) / 2f, (height - size) / 2f)
-        canvas.scale(size / 64f, size / 64f)
-        fan.draw(canvas)
-        if (auto) autoMark.draw(canvas)
+        val scale = size / 64f
+        statusBarShadow?.draw(canvas, size.toInt(), size.toInt()) { mask ->
+            mask.scale(scale, scale)
+            drawFan(mask)
+        }
+        canvas.scale(scale, scale)
+        drawFan(canvas)
         if (!statusBar) canvas.drawText(shownLevel, 55f, 55f, number)
         canvas.restoreToCount(saved)
+    }
+
+    private fun drawFan(canvas: Canvas) {
+        fan.draw(canvas)
+        if (auto) autoMark.draw(canvas)
     }
 
     companion object {

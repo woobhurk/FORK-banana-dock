@@ -9,7 +9,8 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.RectShape
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -45,6 +46,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     private var screenSize: Point? = null
     private var started = false
     private var theme = DockIconTheme.DEFAULT_SOLID
+    private var shadowEnabled = Prefs.DEFAULT_STATUS_BAR_SHADOW_ENABLED
     private var enabledButtons = emptyList<StatusBarItem>()
     private var temperature: BarWindow? = null
     private var buttons: ButtonStrip? = null
@@ -58,10 +60,13 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     private data class ButtonStrip(
         val spec: ButtonSpec,
         val window: BarWindow,
+        val divider: ShapeDrawable,
         val entries: List<MountedEntry>,
         val readouts: List<StatusBarValueButton>,
         val fixedWidth: Int,
-    )
+    ) {
+        var shadowEnabled: Boolean? = null
+    }
 
     private val refreshTask = Runnable { refresh() }
     private val expiryCheck = Runnable { refresh() }
@@ -117,6 +122,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val hidden = Prefs.statusBarHidden(service)
         enabledButtons = Prefs.statusBarOrder(service).filter { it.widget != null && it !in hidden }
         theme = Prefs.statusBarIconThemeOverride(service) ?: Prefs.dockIconTheme(service)
+        shadowEnabled = Prefs.statusBarShadowEnabled(service)
         scheduleRefresh()
     }
 
@@ -161,6 +167,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val strip = buttonStrip(ButtonSpec(items, iconPx, theme))
         val showVolume = StatusBarItem.VOLUME in items
         if (strip != null) {
+            updateButtonShadows(strip)
             val snapshot = DockSnapshots.capture(service, darkIcons = false, includeVolume = showVolume)
             for (entry in strip.entries) entry.widget.bind(entry, snapshot)
         }
@@ -172,6 +179,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val label = temperature ?: BarWindow(TemperatureStatusView(service), touchable = false).also { temperature = it }
         val temperatureView = label.view as TemperatureStatusView
         temperatureView.setIconTheme(theme)
+        temperatureView.setShadowEnabled(shadowEnabled)
         temperatureView.setTemperatures(readings?.ambientC.toLabel(), readings?.cabinC.toLabel())
         val numberSize = fitNumberSize(screen.x, height, temperatureView, strip)
         temperatureView.numberSizePx = numberSize
@@ -221,20 +229,38 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         return measurementPaint.textSize * horizontalScale
     }
 
+    private fun updateButtonShadows(strip: ButtonStrip) {
+        if (strip.shadowEnabled == shadowEnabled) return
+        strip.shadowEnabled = shadowEnabled
+        StatusBarShadow.applyTo(service, strip.divider.paint, shadowEnabled)
+        strip.window.view.invalidate()
+        for (entry in strip.entries) {
+            when (val view = entry.view) {
+                is DockIconView -> view.setStatusBarShadowEnabled(shadowEnabled)
+                is StatusBarValueButton -> view.setShadowEnabled(shadowEnabled)
+            }
+        }
+    }
+
     private fun buttonStrip(spec: ButtonSpec): ButtonStrip? {
         if (buttons?.spec == spec) return buttons
         if (buttons != null) removeButtons()
         if (spec.items.isEmpty()) return null
 
         val dividerWidth = dp(1).coerceAtLeast(1)
+        val dividerInset = StatusBarShadow.radiusPx(service)
+        val divider = ShapeDrawable(RectShape()).apply {
+            intrinsicWidth = dividerWidth
+            intrinsicHeight = 1
+            paint.color = 0x66FFFFFF
+        }
         val bar = LinearLayout(service).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             isBaselineAligned = false
-            dividerDrawable = GradientDrawable().apply {
-                setColor(0x66FFFFFF)
-                setSize(dividerWidth, 1)
-            }
+            // 首条分割线的阴影需要靠左留白，关闭阴影时也保持相同布局。
+            setPadding(dividerInset, 0, 0, 0)
+            dividerDrawable = divider
             dividerPadding = dp(6)
             showDividers = LinearLayout.SHOW_DIVIDER_BEGINNING or LinearLayout.SHOW_DIVIDER_MIDDLE
         }
@@ -250,9 +276,9 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             }
         }
         val readouts = entries.mapNotNull { it.view as? StatusBarValueButton }
-        val fixedWidth = entries.size * dividerWidth + (entries.size - readouts.size) * iconSlotWidth +
+        val fixedWidth = dividerInset + entries.size * dividerWidth + (entries.size - readouts.size) * iconSlotWidth +
             readouts.sumOf(StatusBarValueButton::fixedWidth)
-        return ButtonStrip(spec, BarWindow(bar, touchable = true), entries, readouts, fixedWidth).also { buttons = it }
+        return ButtonStrip(spec, BarWindow(bar, touchable = true), divider, entries, readouts, fixedWidth).also { buttons = it }
     }
 
     private fun observeVolume(observe: Boolean) {
@@ -349,6 +375,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         private var cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
         private var ambientText = ""
         private var cabinText = ""
+        private var shadowEnabled = true
 
         val fixedWidth = iconSize * 2 + iconGap * 2 + groupGap + sidePadding * 2
         var numberSizePx: Float
@@ -365,6 +392,15 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             iconTheme = theme
             outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
             cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
+            invalidate()
+        }
+
+        fun setShadowEnabled(enabled: Boolean) {
+            if (shadowEnabled == enabled) return
+            shadowEnabled = enabled
+            StatusBarShadow.applyTo(context, textPaint, enabled)
+            StatusBarShadow.applyTo(context, outdoorIconPaint, enabled)
+            StatusBarShadow.applyTo(context, cabinIconPaint, enabled)
             invalidate()
         }
 

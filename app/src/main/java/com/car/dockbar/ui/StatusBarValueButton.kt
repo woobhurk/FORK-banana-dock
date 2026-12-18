@@ -48,8 +48,7 @@ internal object StatusBarNumberStyle {
         color = Color.WHITE
         textSize = preferredSizePx(context)
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        val density = context.resources.displayMetrics.density
-        setShadowLayer((2f * density).roundToInt().toFloat(), 0f, density.roundToInt().toFloat(), Color.BLACK)
+        StatusBarShadow.applyTo(context, this, enabled = true)
     }
 }
 
@@ -65,6 +64,7 @@ internal class StatusBarValueButton(
     private val sidePadding = (iconPx / 4f).roundToInt()
     private val gap = resources.displayMetrics.density.roundToInt().coerceAtLeast(1)
     private var reading = "0"
+    private var shadowEnabled = true
     private val readingX = sidePadding + iconPx + gap
     val fixedWidth = readingX + sidePadding
 
@@ -81,10 +81,22 @@ internal class StatusBarValueButton(
         setWillNotDraw(false)
         setBackgroundResource(R.drawable.bg_item_press)
         isClickable = true
+        clipChildren = false
         icon.isClickable = false
         icon.background = null
         icon.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         addView(icon, LayoutParams(iconPx, LayoutParams.MATCH_PARENT))
+    }
+
+    fun setShadowEnabled(enabled: Boolean) {
+        if (shadowEnabled == enabled) return
+        shadowEnabled = enabled
+        StatusBarShadow.applyTo(context, textPaint, enabled)
+        when (icon) {
+            is DockIconView -> icon.setStatusBarShadowEnabled(enabled)
+            is FanDockButton -> icon.setStatusBarShadowEnabled(enabled)
+        }
+        invalidate()
     }
 
     fun setReading(text: String, description: CharSequence?) {

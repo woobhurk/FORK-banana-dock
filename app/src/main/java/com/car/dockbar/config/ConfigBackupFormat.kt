@@ -26,7 +26,7 @@ internal class ConfigBackupException(message: String) : IOException(message)
 
 internal object ConfigBackupFormat {
     const val ID = "banana-dock-config"
-    const val VERSION = 6
+    const val VERSION = 7
     const val MAX_BYTES = 256 * 1024
     private const val FIRST_VERSION = 5
     private const val MAX_DEPTH = 16
@@ -35,6 +35,8 @@ internal object ConfigBackupFormat {
     // 每项恰好迁移一个版本，只修改文件中的字段，保留缺失与显式值的区别。
     private val migrations = listOf<(JSONObject) -> Unit>(
         // V5 的状态栏设置缺失时，保留目标车机的状态栏设置。
+        {},
+        // V6 缺少阴影开关，导入时保留本机设置。
         {},
     )
 
@@ -119,6 +121,10 @@ internal object ConfigBackupFormat {
         Field(
             BackupGroup.STATUS_BAR, "iconTheme", Prefs.STATUS_BAR_ICON_THEME_KEY, "状态栏图标主题",
             FOLLOW_DOCK_THEME, { if (it == FOLLOW_DOCK_THEME) FOLLOW_DOCK_THEME else DockIconTheme.fromId(it as? String)?.id },
+        ),
+        bool(
+            BackupGroup.STATUS_BAR, "shadowEnabled", Prefs.STATUS_BAR_SHADOW_KEY, "状态栏阴影",
+            Prefs.DEFAULT_STATUS_BAR_SHADOW_ENABLED,
         ),
     ).groupBy(Field::group)
 

@@ -47,6 +47,7 @@ class DockIconView @JvmOverloads constructor(
     val image = ImageView(context)
     private var active = false
     private var statusBarIconRes = 0
+    private val statusBarShadow = if (statusBarColors) StatusBarShadow.Icon(context) else null
     /** true 表示使用外部 Drawable 自绘图标并保留其颜色。 */
     private var custom = false
 
@@ -71,6 +72,8 @@ class DockIconView @JvmOverloads constructor(
             if (statusBarIconRes != themedRes) {
                 image.setImageDrawable(context.getDrawable(themedRes)?.mutate())
                 statusBarIconRes = themedRes
+                statusBarShadow?.clear()
+                invalidate()
             }
         } else {
             image.setImageResource(themedRes)
@@ -97,6 +100,33 @@ class DockIconView @JvmOverloads constructor(
         // 清除初始化阶段设置的颜色滤镜，保证动态 Drawable 保留原色。
         image.clearColorFilter()
         image.setImageDrawable(d)
+        statusBarShadow?.let {
+            it.clear()
+            invalidate()
+        }
+    }
+
+    internal fun setStatusBarShadowEnabled(enabled: Boolean) {
+        val shadow = statusBarShadow ?: return
+        if (shadow.enabled == enabled) return
+        shadow.enabled = enabled
+        invalidate()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        val shadow = statusBarShadow
+        val drawable = image.drawable
+        if (shadow?.enabled == true && drawable != null) {
+            val saved = canvas.save()
+            canvas.translate(image.x, image.y)
+            shadow.draw(canvas, image.width, image.height) { mask ->
+                mask.translate(image.paddingLeft.toFloat(), image.paddingTop.toFloat())
+                mask.concat(image.imageMatrix)
+                drawable.draw(mask)
+            }
+            canvas.restoreToCount(saved)
+        }
+        super.dispatchDraw(canvas)
     }
 
     fun setActive(a: Boolean) {
