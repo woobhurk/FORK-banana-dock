@@ -35,6 +35,10 @@
 - 早期 1.4.x 版本曾出现 native 崩溃、温度通道和座椅 functionId/zone 配置错误；这些版本的修复时间线不能当作当前 bug 状态。
 - 早期记录把内外循环写成 zone 8、把前挡写成 `0x10040100` 或 `0x10040200` 的混合版本，也出现过 10/11 开关值和 `getCustomizeFunctionValue` 是否可用的相互冲突。当前行为以[车控接口和安全边界](vehicle-and-diagnostics.md#2-车控接口和安全边界)及源码为准。
 
+### 1.4 多进程车控实验
+
+- [多进程车控实验参考（2026-12-18）](archive/2026-12-18-vehicle-ipc-experiment.md)收录隔离设计、连接恢复、状态订阅、已知缺口和固定提交的源码读取方式。
+
 ## 2. Dock 黑名单历史资料
 
 - [纯黑名单设计](archive/2026-11-13-dock-blacklist-design.md)

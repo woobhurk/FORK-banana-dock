@@ -37,7 +37,6 @@ class DockStateMachine(
 
     /** 只对 TEMP_SHOW 计时，到期后按当前前台规则收起或转为 SHOWN。 */
     private val hideRunnable = Runnable { onTempShowTimeout() }
-    private var hideAtMs: Long = 0L
     /** 这次临时显示要用的时长。倒计时不在唤起时启动，等 [onUserIdle]。 */
     private var tempDurationMs: Long = 0L
     /** 手指先松开、淡入还没结束：等进入 TEMP_SHOW 再开始计时。 */
@@ -104,7 +103,6 @@ class DockStateMachine(
     fun pauseAutoHide() {
         armTimerOnShown = false
         main.removeCallbacks(hideRunnable)
-        hideAtMs = 0L
     }
 
     /**
@@ -182,7 +180,6 @@ class DockStateMachine(
 
     private fun scheduleTempHide(delayMs: Long) {
         val d = delayMs.coerceAtLeast(0L)
-        hideAtMs = System.currentTimeMillis() + d
         main.removeCallbacks(hideRunnable)
         if (d == 0L) {
             hideRunnable.run()
@@ -192,7 +189,6 @@ class DockStateMachine(
     }
 
     private fun onTempShowTimeout() {
-        hideAtMs = 0L
         if (state != DockState.TEMP_SHOW) return
         tempDurationMs = 0L
         armTimerOnShown = false
@@ -204,9 +200,6 @@ class DockStateMachine(
         }
     }
 
-    /** 临时显示态还剩多少毫秒（<=0 表示没有倒计时） */
-    fun remainingMs(): Long =
-        if (hideAtMs > 0L) (hideAtMs - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
 }
 
 /** Dock 的六个显示态 */

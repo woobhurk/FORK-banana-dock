@@ -38,3 +38,5 @@ Git Bash、Linux 或 macOS：
 APK 路径、签名和 GitHub Actions 发布规则见[构建、测试与发布参考](docs/build-and-release.md)。
 
 开发协作与相关资料见 [AGENTS.md](AGENTS.md)。
+
+多进程车控实验的设计与源码索引见[历史实验参考](docs/archive/2026-12-18-vehicle-ipc-experiment.md)。

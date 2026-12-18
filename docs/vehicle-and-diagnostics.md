@@ -115,7 +115,7 @@
 - 车控通过反射适配厂商接口，编译期不依赖厂商 jar；普通应用不能直接获得 oneOS 系统应用的 platform 权限。
 - `App.kt` 在首次启动或检测到版本变更时重置连续崩溃计数和安全等级，恢复车控写入、车控 API 和温度监听开关，并记录当前版本。
 - 当前代码、模拟器和逻辑测试不能代替真实车型回归；车控写入、车型信号、系统权限和数值语义均需日志或真车证据。
-- 当前车控调用点直接使用 `VehicleController`。`VehicleClient.kt` 与 `VehicleControlService.kt` 的独立 `:car` 客户端／服务未在 Manifest 注册，也没有启用 native 崩溃隔离。
+- 当前车控调用点在应用进程内直接使用 `VehicleController`。
 
 ## 3. 启动核心权限检查与补齐
 
@@ -162,7 +162,7 @@ https://28059b4b3e6a450db00a72ad75ea95a0.sg2.agentos-app.run/upload
 - 启动补传只读取紧邻的上次进程会话的分片，读取长度有界。
 - `files/logs/native_crash.txt`、`native_crash.txt.err`
 - `files/last_crash.txt`
-- 「导出诊断 ZIP」通过系统文件选择器选择文件夹后写入。Downloads 集合根目录使用 `raw:` 绝对路径创建文件；创建失败时报告导出失败，不回退到 Downloads 文档提供器的集合根目录。ZIP 收录快照时刻的全部留存分片，以及白名单内的 native/abort 证据、最近 Java 崩溃归档、`HvacDiagnostics`、`HvacChannelEvidence` 和内存日志。`metadata.txt` 列出首末记录时间、容量淘汰状态和缺失项。导出期间快照引用的旧片可能暂占空间，读取完成后清理。
+- 「导出诊断 ZIP」通过系统文件选择器选择文件夹后写入，目录创建遵循[共享导出目录规则](project-reference.md#共享导出目录规则)。ZIP 收录快照时刻的全部留存分片，以及白名单内的 native/abort 证据、最近 Java 崩溃归档、`HvacDiagnostics`、`HvacChannelEvidence` 和内存日志。`metadata.txt` 列出首末记录时间、容量淘汰状态和缺失项。导出期间快照引用的旧片可能暂占空间，读取完成后清理。
 - 导出副本会过滤运行日志中的 URL 查询凭据和 Authorization bearer 内容；不包含 SharedPreferences、上传队列、密钥或其他应用私有文件。日志可能包含应用名、包名、媒体和车控诊断信息，分享前需由用户自行确认接收者。保存器取消、启动失败或写入失败均不报告成功。写入成功后提示「诊断日志已导出。」。临时文件在结束时清理。
 
 局域网接收脚本 [tools/log_server.py](../tools/log_server.py) 默认监听 `0.0.0.0:8080`，按天写入脚本所在目录下的 `log_server_logs/YYYY-MM-DD.jsonl`。
