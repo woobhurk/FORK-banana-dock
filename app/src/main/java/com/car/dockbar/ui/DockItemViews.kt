@@ -111,7 +111,7 @@ class DockIconView @JvmOverloads constructor(
 /** 音量按钮：喇叭沿用主栏图标尺寸，媒体档位显示在右下角。 */
 class VolumeDockButton(context: Context, private val iconPx: Int) : FrameLayout(context) {
     private val icon = DockIconView(context, R.drawable.ic_solid_volume, iconPx)
-    private val outlineIcon = Prefs.dockIconTheme(context) == DockIconTheme.APPLE_OUTLINE
+    private val shiftIconForLevel = Prefs.dockIconTheme(context) != DockIconTheme.SOLID
     private val level = TextView(context).apply {
         setTextColor(DockBarPalette.DEFAULT.text)
         typeface = AppFont.bold(context)
@@ -141,8 +141,8 @@ class VolumeDockButton(context: Context, private val iconPx: Int) : FrameLayout(
         val height = sizeLimit(heightMeasureSpec)
         val iconSize = minOf(iconPx, width, height)
         icon.setIconSizePx(iconSize)
-        // 空心喇叭的外圈声波需要给右下角的档位数字留空。
-        if (outlineIcon) icon.image.translationY = -iconSize / 20f
+        // 线框喇叭的外圈声波需要给右下角的档位数字留空。
+        if (shiftIconForLevel) icon.image.translationY = -iconSize / 20f
         val textSize = minOf(iconSize, DockMetrics.FAN_COMBO_VALUE_PX) * DockMetrics.LEVEL_TEXT_SCALE
         if (level.textSize != textSize) level.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         val iconEndSpace = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {

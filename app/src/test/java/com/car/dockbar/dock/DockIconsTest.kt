@@ -81,7 +81,11 @@ class DockIconsTest {
             R.drawable.ic_solid_dock_lyrics_off_dark,
         )
         solidIcons.forEach { solid ->
-            assertNotEquals(solid, DockIconTheme.APPLE_OUTLINE.drawable(solid))
+            val apple = DockIconTheme.APPLE_OUTLINE.drawable(solid)
+            val win10 = DockIconTheme.WIN10_SHARP.drawable(solid)
+            assertNotEquals(solid, apple)
+            assertNotEquals(solid, win10)
+            assertNotEquals(apple, win10)
         }
     }
 
