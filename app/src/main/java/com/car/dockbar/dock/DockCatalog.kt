@@ -65,8 +65,8 @@ object DockCatalog {
         for ((target, hit) in mounted.hits) {
             val binding = merged[target] ?: continue
             if (binding.tap == null && binding.longPress == null) continue
-            GestureInput.attach(hit, binding, { action ->
-                DockActions.perform(action, hit.context, host, mounted.view, mounted.entry)
+            GestureInput.attach(hit, binding, { action, gestureDownTime ->
+                DockActions.perform(action, hit.context, host, mounted.view, mounted.entry, gestureDownTime)
             }, host::onGesture, animatePress = animatePress)
         }
     }

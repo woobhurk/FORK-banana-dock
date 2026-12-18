@@ -23,9 +23,12 @@ import com.car.dockbar.vehicle.VehicleController
  * 深色圆角卡，贴着触发图标，点外关闭，无 × 按钮，8 秒自动消失。
  * 激活（档位 > 0 / 被选中）显示边框，通风和加热图标保留原始档位颜色。
  */
-class SeatPopup(private val ctx: Context) {
+class SeatPopup(
+    private val ctx: Context,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
+) {
 
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("座椅弹窗：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -44,21 +47,15 @@ class SeatPopup(private val ctx: Context) {
     private var btnHeatDriver: DockPopupIconButton? = null
     private var btnHeatPassenger: DockPopupIconButton? = null
 
-    var onDismissed: (() -> Unit)? = null
-
-    val isShowing: Boolean
-        get() = content != null
-
     private val listener: (VehicleController.State) -> Unit = { st ->
         main.post { render(st) }
     }
 
-    fun show(anchor: View? = null) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
         main.post {
-            // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-            if (DockPopupChrome.shouldSuppressShow()) return@post
+            if (popupWindow.wasDismissedBy(anchor, gestureDownTime)) return@post
             if (content != null) {
-                resetTimer()
+                hide()
                 return@post
             }
             runCatching { buildAndShow(anchor) }
@@ -213,11 +210,7 @@ class SeatPopup(private val ctx: Context) {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        // 窗口参数：统一规范 —— 贴着触发图标
-        val p = placement.params(card)
-
-        card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        popupWindow.show(card, p)
+        popupWindow.show(card, placement) { hide() }
         content = card
 
         VehicleController.addListener(listener)
@@ -286,16 +279,14 @@ class SeatPopup(private val ctx: Context) {
         }
     }
 
-    fun hide() = dismiss(animated = true)
+    private fun hide() = dismiss(animated = true)
 
     private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
         val box = content ?: return
         content = null
         VehicleController.removeListener(listener)
-        popupWindow.dismiss(box, animated) {
-            if (animated) onDismissed?.invoke()
-        }
+        popupWindow.dismiss(box, animated)
     }
 
     fun destroy() {

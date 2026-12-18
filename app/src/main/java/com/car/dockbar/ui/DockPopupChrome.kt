@@ -4,12 +4,12 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.os.Build
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import com.car.dockbar.util.Prefs
+import java.lang.ref.WeakReference
 
 /**
  * Dock 弹窗统一规范 —— 所有从 Dock 按钮弹出的窗口（现在的和将来的）都必须遵守：
@@ -25,70 +25,71 @@ object DockPopupChrome {
 
     private const val FADE_DURATION_MS = 180L
 
-    /**
-     * 窗外点击的 ACTION_OUTSIDE 会关闭弹窗，同一手势的抬手仍可能触发 Dock 图标。
-     * 短时抑制再次打开，避免弹窗关闭后立即重弹。
-     */
-    private const val SUPPRESS_MS = 120L
-
-    private var lastOutsideDismissAt = 0L
-
-    /** 本次 show() 是否应该忽略（刚被点外面关掉，处于同一手势的收尾阶段） */
-    fun shouldSuppressShow(): Boolean =
-        SystemClock.elapsedRealtime() - lastOutsideDismissAt < SUPPRESS_MS
-
-    /**
-     * 弹窗内容 View 的 setOnTouchListener 里调用：
-     * 是窗外点击（ACTION_OUTSIDE）就记抑制戳并执行关闭，返回 true。
-     */
-    fun onOutsideTouch(ev: MotionEvent, close: () -> Unit): Boolean {
-        if (ev.action == MotionEvent.ACTION_OUTSIDE) {
-            noteOutsideDismiss()
-            close()
-            return true
-        }
-        return false
-    }
-
-    private fun noteOutsideDismiss() {
-        lastOutsideDismissAt = SystemClock.elapsedRealtime()
-    }
-
     /** 关闭时立即解除交互，重开或销毁时移除正在退场的窗口。 */
     internal class AnimatedWindow(
         private val manager: WindowManager,
+        private val onInteractionChanged: ((View, Boolean) -> Unit)?,
         private val onRemoveFailure: (Throwable) -> Unit
     ) {
+        private data class OutsideDismissal(val anchor: WeakReference<View>, val downTime: Long)
+
+        private var interactiveView: View? = null
         private var closingView: View? = null
         private var springMotion: DockMotion.Popup? = null
+        private var outsideDismissal: OutsideDismissal? = null
 
-        fun show(view: View, params: WindowManager.LayoutParams) {
+        /** 只忽略关掉本窗口的同一次手势在原触发图标上的收尾动作。 */
+        fun wasDismissedBy(anchor: View?, gestureDownTime: Long?): Boolean {
+            val dismissal = outsideDismissal ?: return false
+            return anchor != null && anchor === dismissal.anchor.get() && gestureDownTime == dismissal.downTime
+        }
+
+        fun show(
+            view: View,
+            placement: Placement,
+            widthPx: Int = WindowManager.LayoutParams.WRAP_CONTENT,
+            close: () -> Unit,
+        ) {
             finish()
+            val params = placement.params(view, widthPx)
+            view.setOnTouchListener { _, event ->
+                if (event.actionMasked != MotionEvent.ACTION_OUTSIDE || interactiveView !== view) {
+                    return@setOnTouchListener false
+                }
+                outsideDismissal = placement.anchor?.let { OutsideDismissal(WeakReference(it), event.downTime) }
+                close()
+                true
+            }
             view.alpha = 0f
             manager.addView(view, params)
+            interactiveView = view
+            outsideDismissal = null
             if (params.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
-                springMotion = DockMotion.Popup(view).also { it.animateTo(shown = true) }
+                springMotion = DockMotion.Popup(view, placement.anchorCenterX).also { it.animateTo(shown = true) }
             } else {
                 view.animate().alpha(1f).setDuration(FADE_DURATION_MS).start()
             }
+            onInteractionChanged?.invoke(view, true)
         }
 
-        fun dismiss(view: View, animated: Boolean, onEnd: (() -> Unit)? = null) {
+        fun dismiss(view: View, animated: Boolean) {
+            if (interactiveView !== view) return
+            interactiveView = null
             finish()
             if (!animated || !releaseInput(view)) {
                 cancelMotion(view)
                 remove(view)
-                onEnd?.invoke()
+                onInteractionChanged?.invoke(view, false)
                 return
             }
 
             closingView = view
+            onInteractionChanged?.invoke(view, false)
             val complete = Runnable {
                 if (closingView === view) {
                     closingView = null
                     springMotion = null
                     remove(view)
-                    onEnd?.invoke()
                 }
             }
             val motion = springMotion
@@ -139,7 +140,7 @@ object DockPopupChrome {
         val edge = dp(context, 8)
         if (anchor == null || anchor.width == 0 || anchor.height == 0) {
             val offset = Prefs.dockHeightPx(context) + Prefs.dockMarginPx(context) + dp(context, 24)
-            return Placement(context, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, offset, null, edge, screen, windowType)
+            return Placement(context, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, offset, anchor, null, edge, screen, windowType)
         }
         val loc = IntArray(2)
         anchor.getLocationOnScreen(loc)
@@ -149,7 +150,7 @@ object DockPopupChrome {
         val vertical = if (below) Gravity.TOP else Gravity.BOTTOM
         val horizontal = if (accessibility) Gravity.LEFT else Gravity.START
         return Placement(
-            context, vertical or horizontal, offset.coerceAtLeast(0), loc[0] + anchor.width / 2, edge, screen, windowType,
+            context, vertical or horizontal, offset.coerceAtLeast(0), anchor, loc[0] + anchor.width / 2, edge, screen, windowType,
         )
     }
 
@@ -157,7 +158,8 @@ object DockPopupChrome {
         context: Context,
         private val gravity: Int,
         private val offset: Int,
-        private val anchorCenterX: Int?,
+        val anchor: View?,
+        val anchorCenterX: Int?,
         private val edge: Int,
         screen: Point,
         private val windowType: Int,
@@ -173,7 +175,7 @@ object DockPopupChrome {
             availableHeight / (heightDp * metrics.density)
         )
 
-        fun params(content: View, widthPx: Int = WindowManager.LayoutParams.WRAP_CONTENT): WindowManager.LayoutParams {
+        fun params(content: View, widthPx: Int): WindowManager.LayoutParams {
             val w = if (widthPx == WindowManager.LayoutParams.WRAP_CONTENT) naturalWidth(content) else widthPx
             val width = if (w > availableWidth) availableWidth else widthPx
             val p = WindowManager.LayoutParams(

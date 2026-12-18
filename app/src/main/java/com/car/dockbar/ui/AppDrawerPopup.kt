@@ -20,13 +20,13 @@ import com.car.dockbar.util.Logx
  * 2×3 应用快捷面板，作为独立浮窗贴近 Dock 显示。
  *
  * 遵循 [DockPopupChrome] 统一规范：
- *  1. 位置贴着触发它的「快捷应用」Dock 图标（[show] 传入锚点 View）；
+ *  1. 位置贴着触发它的「快捷应用」Dock 图标（[toggle] 传入锚点 View）；
  *  2. 点击面板外部立即关闭；
  *  3. 没有右上角 × 关闭按钮。
  */
 class AppDrawerPopup(
     private val context: Context,
-    private val onInteraction: () -> Unit
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
 ) {
     private companion object {
         const val WIDTH_DP = 312
@@ -36,12 +36,10 @@ class AppDrawerPopup(
         const val LABEL_SIZE_SP = 11f
     }
 
-    private val popupWindow = DockPopupChrome.AnimatedWindow(context.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(context.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("快捷应用面板：移除失败", it)
     }
     private var content: LinearLayout? = null
-    var isShowing: Boolean = false
-        private set
 
     /** 6 个槽位当前放的应用（null = 空位） */
     private val slotApps = MutableList<String?>(AppDrawerApps.MAX_APPS) { null }
@@ -52,34 +50,27 @@ class AppDrawerPopup(
     private var dragFrom = -1
     private var dragTo = -1
 
-    /** 弹窗关闭后通知 Dock 恢复临时显示计时。 */
-    var onDismissed: (() -> Unit)? = null
-
     /**
      * @param anchor 触发面板的 Dock 图标，用于把面板贴在它附近；为空时退回 Dock 上方居中
      */
-    fun show(anchor: View? = null) {
-        if (DockPopupChrome.shouldSuppressShow()) return
-        if (isShowing) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
+        if (popupWindow.wasDismissedBy(anchor, gestureDownTime)) return
+        if (content != null) {
             dismiss()
             return
         }
         val placement = DockPopupChrome.placement(context, anchor)
         scale = placement.scale(2f, widthDp = WIDTH_DP, heightDp = 190)
         val view = buildContent()
-        // 点面板外面立即关闭（规范第 2 条）
-        view.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { dismiss() } }
-        val params = placement.params(view, dp(WIDTH_DP))
         runCatching {
-            popupWindow.show(view, params)
+            popupWindow.show(view, placement, dp(WIDTH_DP)) { dismiss() }
             content = view
-            isShowing = true
         }.onFailure {
             Logx.e("应用面板显示失败：${it.javaClass.simpleName} ${it.message}", it)
         }
     }
 
-    fun dismiss() = dismiss(animated = true)
+    private fun dismiss() = dismiss(animated = true)
 
     internal fun destroy() {
         popupWindow.finish()
@@ -89,13 +80,11 @@ class AppDrawerPopup(
     private fun dismiss(animated: Boolean) {
         val view = content ?: return
         content = null
-        isShowing = false
         dragFrom = -1
         dragTo = -1
         gridHost = null
         for (i in slotViews.indices) slotViews[i] = null
         popupWindow.dismiss(view, animated)
-        onDismissed?.invoke()
     }
 
     private fun buildContent(): LinearLayout {
@@ -148,7 +137,8 @@ class AppDrawerPopup(
                             highlightDrag()
                         }
                     }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finishDrag()
+                    MotionEvent.ACTION_UP -> finishDrag(commit = true)
+                    MotionEvent.ACTION_CANCEL -> finishDrag(commit = false)
                 }
             }
         }) { _, _ ->
@@ -183,20 +173,20 @@ class AppDrawerPopup(
     }
 
     /** 松手时仅交换起点与落点槽位并保存，其他槽位保持不变。 */
-    private fun finishDrag() {
+    private fun finishDrag(commit: Boolean) {
         val from = dragFrom
         val to = dragTo
         dragFrom = -1
         dragTo = -1
-        if (from in 0 until AppDrawerApps.MAX_APPS && to in 0 until AppDrawerApps.MAX_APPS && from != to) {
+        if (commit && from in slotApps.indices && to in slotApps.indices && from != to) {
             val a = slotApps[from]
             val b = slotApps[to]
             slotApps[from] = b
             slotApps[to] = a
             AppDrawerApps.saveSlots(context, slotApps)
             Logx.d("快捷应用：槽位 $from（${a ?: "空位"}）↔ 槽位 $to（${b ?: "空位"}）互换，已保存")
-        }
-        renderGrid()
+            renderGrid()
+        } else highlightDrag()
     }
 
     /** @param index 槽位 0..5（[slotApps] 里为 null 就是空位） */
@@ -223,7 +213,6 @@ class AppDrawerPopup(
             cell.setOnClickListener {
                 // 拖动结束的抬手事件由拖动处理消化，只有单击才尝试启动应用。
                 dismiss()
-                onInteraction()
                 val launched = IntentLauncher.launch(
                     context, display.label, IntentLauncher.Target(pkg = pkg), emptyList(),
                 )

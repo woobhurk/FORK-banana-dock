@@ -21,6 +21,7 @@ internal class SeatClimatePopup(
     private val ctx: Context,
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
     private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
 ) {
     private class Choice(
         val driver: Boolean,
@@ -33,28 +34,22 @@ internal class SeatClimatePopup(
     private val main = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { hide() }
     private val choices = ArrayList<Choice>(14)
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("座椅加热／通风弹窗：移除失败", it)
     }
     private var content: LinearLayout? = null
     private var destroyed = false
     private var scale = 2f
 
-    var onDismissed: (() -> Unit)? = null
-
     private val listener: (VehicleController.State) -> Unit = { state ->
         if (content != null) render(state)
     }
 
-    fun toggle(anchor: View?) {
-        if (content != null) hide() else if (!DockPopupChrome.shouldSuppressShow()) show(anchor)
-    }
-
-    private fun show(anchor: View?) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
         main.post {
-            if (destroyed || DockPopupChrome.shouldSuppressShow()) return@post
+            if (destroyed || popupWindow.wasDismissedBy(anchor, gestureDownTime)) return@post
             if (content != null) {
-                resetTimer()
+                hide()
                 return@post
             }
             runCatching { buildAndShow(anchor) }.onFailure {
@@ -77,9 +72,7 @@ internal class SeatClimatePopup(
         columns.addView(column(true), columnParams())
         columns.addView(column(false), columnParams())
         card.addView(columns)
-        card.setOnTouchListener { _, event -> DockPopupChrome.onOutsideTouch(event) { hide() } }
-        val params = placement.params(card)
-        popupWindow.show(card, params)
+        popupWindow.show(card, placement) { hide() }
         content = card
         VehicleController.addListener(listener)
         VehicleController.setSeatClimatePopupVisible(ctx, this, true)
@@ -165,20 +158,18 @@ internal class SeatClimatePopup(
     private fun hide() = hide(animated = true)
 
     private fun hide(animated: Boolean) {
-        // 同时取消尚未执行的显示和自动关闭任务。
-        main.removeCallbacksAndMessages(null)
+        main.removeCallbacks(dismissRunnable)
         val card = content ?: return
         content = null
         choices.clear()
         VehicleController.removeListener(listener)
         VehicleController.setSeatClimatePopupVisible(ctx, this, false)
         popupWindow.dismiss(card, animated)
-        onDismissed?.invoke()
     }
 
     fun destroy() {
         destroyed = true
-        onDismissed = null
+        main.removeCallbacksAndMessages(null)
         popupWindow.finish()
         hide(animated = false)
     }

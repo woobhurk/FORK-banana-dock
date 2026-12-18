@@ -32,9 +32,10 @@ internal class VolumePopup(
     private val ctx: Context,
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
     private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
 ) {
 
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("音量面板：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -56,19 +57,13 @@ internal class VolumePopup(
         }
     }
 
-    var onDismissed: (() -> Unit)? = null
-
-    fun toggle(anchor: View?) {
-        if (content != null) hide() else if (!DockPopupChrome.shouldSuppressShow()) show(anchor)
-    }
-
-    private fun show(anchor: View?) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
         main.post {
+            if (popupWindow.wasDismissedBy(anchor, gestureDownTime)) return@post
             if (content != null) {
-                resetTimer()
+                hide()
                 return@post
             }
-            if (DockPopupChrome.shouldSuppressShow()) return@post
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("音量面板：添加失败", it)
@@ -78,16 +73,16 @@ internal class VolumePopup(
     }
 
     private fun hide(animated: Boolean = true) {
-        main.removeCallbacksAndMessages(null)
+        main.removeCallbacks(dismissRunnable)
+        main.removeCallbacks(refreshRunnable)
         VolumeEvents.removeListener(volumeListener)
         val box = content ?: return
         content = null
         popupWindow.dismiss(box, animated)
-        onDismissed?.invoke()
     }
 
     fun destroy() {
-        onDismissed = null
+        main.removeCallbacksAndMessages(null)
         popupWindow.finish()
         hide(animated = false)
     }
@@ -106,9 +101,7 @@ internal class VolumePopup(
         CabinVolume.channels.forEach { row.addView(column(it), colParams()) }
         card.addView(row)
 
-        val p = placement.params(card)
-        card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        popupWindow.show(card, p)
+        popupWindow.show(card, placement) { hide() }
         content = card
         render()
         main.postDelayed(refreshRunnable, 500L)

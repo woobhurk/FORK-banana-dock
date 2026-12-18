@@ -12,16 +12,16 @@ object GestureInput {
     fun attach(
         view: View,
         binding: GestureBinding,
-        onAction: (DockAction) -> Unit,
+        onAction: (action: DockAction, gestureDownTime: Long?) -> Unit,
         onSettled: () -> Unit,
         animatePress: Boolean = false,
     ) {
         // 无障碍点击走同一套动作；触屏手势由自定义长按计时处理。
         view.setOnClickListener(binding.tap?.let { action ->
-            View.OnClickListener { onAction(action); onSettled() }
+            View.OnClickListener { onAction(action, null); onSettled() }
         })
         view.setOnLongClickListener(binding.longPress?.let { action ->
-            View.OnLongClickListener { onAction(action); onSettled(); true }
+            View.OnLongClickListener { onAction(action, null); onSettled(); true }
         })
         view.isLongClickable = binding.longPress != null
         val slop = ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
@@ -31,6 +31,7 @@ object GestureInput {
         var pressed = false
         var downX = 0f
         var downY = 0f
+        var gestureDownTime = 0L
         var armClickSound = false
         fun setPressed(down: Boolean, x: Float = 0f, y: Float = 0f) {
             if (down) {
@@ -52,7 +53,7 @@ object GestureInput {
                 if (armClickSound && action == binding.tap) {
                     view.playSoundEffect(SoundEffectConstants.CLICK)
                 }
-                onAction(action)
+                onAction(action, gestureDownTime)
             },
             onFingerSettled = onSettled,
         )
@@ -65,6 +66,7 @@ object GestureInput {
                     tracking = true
                     downX = event.x
                     downY = event.y
+                    gestureDownTime = event.downTime
                     setPressed(true, event.x, event.y)
                     resolver.onDown(event.x, event.y)
                     if (binding.longPress != null) {

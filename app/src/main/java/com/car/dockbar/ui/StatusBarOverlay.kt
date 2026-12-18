@@ -94,20 +94,20 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         override fun toggleAcFromDock() = Unit
         override fun toggleDualSyncFromDock() = Unit
 
-        override fun showPopup(popup: String, anchor: View) {
+        override fun showPopup(popup: String, anchor: View, gestureDownTime: Long?) {
             when (popup) {
                 "volume" -> {
                     val panel = volumePopup ?: VolumePopup(service, theme, WINDOW_TYPE).also { volumePopup = it }
-                    panel.toggle(anchor)
+                    panel.toggle(anchor, gestureDownTime)
                 }
                 "airDirection" -> {
                     val panel = airDirectionPopup ?: AirDirectionPopup(service, theme, WINDOW_TYPE)
                         .also { airDirectionPopup = it }
-                    panel.toggle(anchor)
+                    panel.toggle(anchor, gestureDownTime)
                 }
                 "seatClimate" -> {
                     val panel = seatPopup ?: SeatClimatePopup(service, theme, WINDOW_TYPE).also { seatPopup = it }
-                    panel.toggle(anchor)
+                    panel.toggle(anchor, gestureDownTime)
                 }
             }
         }

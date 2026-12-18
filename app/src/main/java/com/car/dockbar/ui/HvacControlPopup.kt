@@ -25,9 +25,12 @@ import com.car.dockbar.vehicle.VehicleController
  *  - 超时（默认 6s）自动收起
  *  - 订阅 [VehicleController] 状态，数值随车机实时刷新
  */
-class HvacControlPopup(private val ctx: Context) {
+class HvacControlPopup(
+    private val ctx: Context,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
+) {
 
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("HvacControl：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -47,12 +50,6 @@ class HvacControlPopup(private val ctx: Context) {
     private var btnVent: TextView? = null
     private var btnHeat: TextView? = null
 
-    /** 消失回调（用于让服务知道控制面板已收起，从而恢复状态浮窗等） */
-    var onDismissed: (() -> Unit)? = null
-
-    val isShowing: Boolean
-        get() = content != null
-
     private val listener: (VehicleController.State) -> Unit = { st ->
         main.post { render(st) }
     }
@@ -69,8 +66,6 @@ class HvacControlPopup(private val ctx: Context) {
                 resetTimer()
                 return@post
             }
-            // 刚被「点外面」关掉 → 忽略同一手势 up 又触发的 show（否则关不掉）
-            if (DockPopupChrome.shouldSuppressShow()) return@post
             runCatching { buildAndShow(anchor) }
                 .onFailure {
                     Logx.e("HvacControl：添加失败", it)
@@ -161,12 +156,7 @@ class HvacControlPopup(private val ctx: Context) {
         }
         card.addView(hint)
 
-        // --- 窗口参数：统一规范 —— 贴着触发图标（DockPopupChrome 负责位置 + flags）---
-        val p = DockPopupChrome.placement(ctx, anchor).params(card)
-
-        // 点击面板外部（FLAG_WATCH_OUTSIDE_TOUCH）立即关闭（统一规范）
-        card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        popupWindow.show(card, p)
+        popupWindow.show(card, DockPopupChrome.placement(ctx, anchor)) { hide() }
         content = card
 
         // 订阅车控状态，实时刷新数值
@@ -196,16 +186,14 @@ class HvacControlPopup(private val ctx: Context) {
         btnHeat?.setPopupSelected(st.seatHeat > 0)
     }
 
-    fun hide() = dismiss(animated = true)
+    private fun hide() = dismiss(animated = true)
 
     private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
         val box = content ?: return
         content = null
         VehicleController.removeListener(listener)
-        popupWindow.dismiss(box, animated) {
-            if (animated) onDismissed?.invoke()
-        }
+        popupWindow.dismiss(box, animated)
     }
 
     /** 取消待打开的弹窗并立即移除窗口。 */

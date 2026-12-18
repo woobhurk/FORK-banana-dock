@@ -32,7 +32,8 @@ import com.car.dockbar.vehicle.VehicleController
 class TemperaturePopup(
     private val ctx: Context,
     /** "driver" = 主驾弹窗 / "passenger" = 副驾弹窗 */
-    val zone: String
+    val zone: String,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
 ) {
     companion object {
         const val ZONE_DRIVER = "driver"
@@ -45,7 +46,7 @@ class TemperaturePopup(
         )
     }
 
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("温度弹窗：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -98,21 +99,15 @@ class TemperaturePopup(
     private var btnVentHot: DockPopupIconButton? = null
     private var btnHeatCold: DockPopupIconButton? = null
 
-    var onDismissed: (() -> Unit)? = null
-
-    val isShowing: Boolean
-        get() = content != null
-
     private val listener: (VehicleController.State) -> Unit = { st ->
         main.post { render(st) }
     }
 
-    fun show(anchor: View? = null) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
         main.post {
-            // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-            if (DockPopupChrome.shouldSuppressShow()) return@post
+            if (popupWindow.wasDismissedBy(anchor, gestureDownTime)) return@post
             if (content != null) {
-                resetTimer()
+                hide()
                 return@post
             }
             runCatching { buildAndShow(anchor) }
@@ -290,11 +285,7 @@ class TemperaturePopup(
         ))
         card.addView(body)
 
-        // 窗口参数：统一规范 —— 贴着触发图标
-        val p = placement.params(card)
-
-        card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        popupWindow.show(card, p)
+        popupWindow.show(card, placement) { hide() }
         content = card
 
         VehicleController.addListener(listener)
@@ -493,7 +484,7 @@ class TemperaturePopup(
         lastRenderedTemp = current
     }
 
-    fun hide() = dismiss(animated = true)
+    private fun hide() = dismiss(animated = true)
 
     private fun dismiss(animated: Boolean) {
         main.removeCallbacks(dismissRunnable)
@@ -504,9 +495,7 @@ class TemperaturePopup(
         val box = content ?: return
         content = null
         VehicleController.removeListener(listener)
-        popupWindow.dismiss(box, animated) {
-            if (animated) onDismissed?.invoke()
-        }
+        popupWindow.dismiss(box, animated)
     }
 
     fun destroy() {

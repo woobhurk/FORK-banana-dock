@@ -21,8 +21,9 @@ internal class AirDirectionPopup(
     private val ctx: Context,
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(ctx),
     private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+    onInteractionChanged: ((View, Boolean) -> Unit)? = null,
 ) {
-    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java)) {
+    private val popupWindow = DockPopupChrome.AnimatedWindow(ctx.getSystemService(WindowManager::class.java), onInteractionChanged) {
         Logx.e("AirDirection：移除失败", it)
     }
     private var content: LinearLayout? = null
@@ -36,19 +37,13 @@ internal class AirDirectionPopup(
     private var btnFoot: DockPopupIconButton? = null
     private var btnDefrost: DockPopupIconButton? = null
 
-    var onDismissed: (() -> Unit)? = null
-
     private val listener: (VehicleController.State) -> Unit = { render(it.airDirection) }
 
-    fun toggle(anchor: View?) {
-        if (content != null) hide() else show(anchor)
-    }
-
-    private fun show(anchor: View?) {
+    fun toggle(anchor: View?, gestureDownTime: Long?) {
         main.post {
-            if (DockPopupChrome.shouldSuppressShow()) return@post
+            if (popupWindow.wasDismissedBy(anchor, gestureDownTime)) return@post
             if (content != null) {
-                resetTimer()
+                hide()
                 return@post
             }
             runCatching { buildAndShow(anchor) }
@@ -89,12 +84,7 @@ internal class AirDirectionPopup(
         column.addView(btnFoot, quickParams())
         card.addView(column)
 
-        // 窗口参数：统一规范 —— 贴着触发图标（DockPopupChrome 负责位置 + flags）
-        val p = placement.params(card)
-
-        // 点击面板外部（FLAG_WATCH_OUTSIDE_TOUCH）立即关闭（统一规范）
-        card.setOnTouchListener { _, ev -> DockPopupChrome.onOutsideTouch(ev) { hide() } }
-        popupWindow.show(card, p)
+        popupWindow.show(card, placement) { hide() }
         content = card
 
         VehicleController.addListener(listener)
@@ -134,7 +124,7 @@ internal class AirDirectionPopup(
     }
 
     private fun hide(animated: Boolean = true) {
-        main.removeCallbacksAndMessages(null)
+        main.removeCallbacks(dismissRunnable)
         val box = content
         content = null
         btnFace = null
@@ -143,11 +133,10 @@ internal class AirDirectionPopup(
         if (box == null) return
         VehicleController.removeListener(listener)
         popupWindow.dismiss(box, animated)
-        onDismissed?.invoke()
     }
 
     fun destroy() {
-        onDismissed = null
+        main.removeCallbacksAndMessages(null)
         popupWindow.finish()
         hide(animated = false)
     }

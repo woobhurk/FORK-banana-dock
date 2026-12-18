@@ -21,6 +21,7 @@ object DockActions {
         host: DockHost,
         anchor: View,
         entry: com.car.dockbar.model.DockEntry,
+        gestureDownTime: Long?,
     ) {
         when (action) {
             DockAction.GoHome -> IntentLauncher.goHome(ctx)
@@ -48,7 +49,7 @@ object DockActions {
                 IntentLauncher.Target(pkg = entry.action, cls = entry.cls),
                 emptyList(),
             )
-            is DockAction.ShowPopup -> host.showPopup(action.popup, anchor)
+            is DockAction.ShowPopup -> host.showPopup(action.popup, anchor, gestureDownTime)
             DockAction.ToggleAcFromDock -> host.toggleAcFromDock()
             DockAction.ToggleDualSyncFromDock -> host.toggleDualSyncFromDock()
             is DockAction.TempStep -> VehicleController.tempStep(ctx, action.driver, action.delta)

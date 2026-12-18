@@ -51,51 +51,46 @@ class DockStateMachine(
     fun requestShowImmediate() {
         if (state == DockState.SHOWN) return
         tempDurationMs = 0L
-        armTimerOnShown = false
-        main.removeCallbacks(hideRunnable)
-        hideAtMs = 0L
-        val from = state
-        state = DockState.SHOWING
-        cb.onShowStart(from)
+        pauseAutoHide()
+        when (state) {
+            DockState.HIDDEN, DockState.HIDING -> beginShow()
+            DockState.SHOWING -> Unit
+            else -> state = DockState.SHOWN
+        }
     }
 
     /**
      * 临时显示并倒计时自动消失（空调/音量等状态提示，对齐吉利的 autoDisMissTime）。
      */
     fun requestTempShow(delayMs: Long) {
-        tempDurationMs = delayMs
+        tempDurationMs = delayMs.coerceAtLeast(0L)
         pauseAutoHide()
-        val from = state
-        if (state == DockState.SHOWN || state == DockState.TEMP_SHOW || state == DockState.DRAG_SHOW) {
-            // 已显示：只切到 TEMP_SHOW，不重播动画，也不在这一刻开始倒计时
-            state = DockState.TEMP_SHOW
-            if (delayMs == 0L) scheduleTempHide(0L)
-            return
+        when (state) {
+            DockState.HIDDEN, DockState.HIDING -> beginShow()
+            DockState.SHOWING -> Unit
+            else -> {
+                state = DockState.TEMP_SHOW
+                if (tempDurationMs == 0L) scheduleTempHide(0L)
+            }
         }
+    }
+
+    private fun beginShow() {
+        val from = state
         state = DockState.SHOWING
         cb.onShowStart(from)
-        // 动画结束后再进入 TEMP_SHOW。倒计时等手指离开。
-        pendingTempDelayMs = delayMs
     }
 
     /** 拖拽/长按这类交互期间保持显示，不自动消失 */
     fun requestDragShow() {
-        val from = state
-        if (state == DockState.SHOWN) {
-            state = DockState.DRAG_SHOW
-            return
-        }
-        state = DockState.SHOWING
-        cb.onShowStart(from)
-        pendingTempDelayMs = 0L
+        requestShowImmediate()
+        if (state == DockState.SHOWN) state = DockState.DRAG_SHOW
     }
 
     /** 隐藏（手动关闭 / 自动 / 服务销毁） */
     fun requestHide(reason: HideReason = HideReason.MANUAL) {
         tempDurationMs = 0L
-        armTimerOnShown = false
-        main.removeCallbacks(hideRunnable)
-        hideAtMs = 0L
+        pauseAutoHide()
         if (state == DockState.HIDDEN) {
             cb.onHidden()
             return
@@ -135,23 +130,27 @@ class DockStateMachine(
     // ------------------------------------------------------------------
 
     fun onShowAnimEnd() {
-        when (state) {
-            DockState.SHOWING -> {
-                val temp = pendingTempDelayMs > 0L
-                pendingTempDelayMs = 0L
-                state = if (temp) DockState.TEMP_SHOW else DockState.SHOWN
-                cb.onShown()
-                if (temp && armTimerOnShown) {
-                    armTimerOnShown = false
-                    scheduleTempHide(tempDurationMs)
-                }
-            }
-            DockState.HIDING -> { /* 用户中途又点了显示，交给外层处理 */ }
-            else -> {}
+        if (state != DockState.SHOWING) return
+        val temp = tempDurationMs > 0L
+        state = if (temp) DockState.TEMP_SHOW else DockState.SHOWN
+        cb.onShown()
+        if (state == DockState.TEMP_SHOW && armTimerOnShown) {
+            armTimerOnShown = false
+            scheduleTempHide(tempDurationMs)
         }
     }
 
     fun onHideAnimEnd() {
+        if (state == DockState.HIDING) finishHidden()
+    }
+
+    fun onShowFailed() {
+        if (state == DockState.SHOWING) finishHidden()
+    }
+
+    private fun finishHidden() {
+        tempDurationMs = 0L
+        pauseAutoHide()
         state = DockState.HIDDEN
         cb.onHidden()
     }
@@ -163,20 +162,13 @@ class DockStateMachine(
      *              false = 前台应用不在黑名单里 → **恢复显示 Dock**。
      */
     fun applyHiddenByApp(on: Boolean) {
-        if (hiddenByApp == on) {
-            // 临时显示期间不要被重复的前台事件立刻收掉，等倒计时结束。
-            if (on && state == DockState.SHOWN) {
-                requestHide(HideReason.AUTO)
-            }
-            return
-        }
+        val changed = hiddenByApp != on
         hiddenByApp = on
         if (on) {
-            main.removeCallbacks(hideRunnable)
-            hideAtMs = 0L
-            requestHide(HideReason.AUTO)
-        } else {
-            if (state == DockState.HIDDEN) requestShowImmediate()
+            // 重复的黑名单事件不打断临时显示。
+            if (changed || state == DockState.SHOWN) requestHide(HideReason.AUTO)
+        } else if (state == DockState.HIDDEN || state == DockState.HIDING) {
+            requestShowImmediate()
         }
     }
 
@@ -215,10 +207,6 @@ class DockStateMachine(
     /** 临时显示态还剩多少毫秒（<=0 表示没有倒计时） */
     fun remainingMs(): Long =
         if (hideAtMs > 0L) (hideAtMs - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
-
-    // ------------------------------------------------------------------
-
-    private var pendingTempDelayMs: Long = 0L
 }
 
 /** Dock 的六个显示态 */

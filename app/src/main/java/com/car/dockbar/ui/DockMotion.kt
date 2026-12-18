@@ -45,10 +45,11 @@ internal object DockMotion {
         }
     }
 
-    class Popup(private val view: View) {
+    class Popup(private val view: View, private val anchorCenterX: Int?) {
         private val offsetPx = 8f * view.resources.displayMetrics.density
         private val progress = FloatValueHolder(0f)
         private var onEnd: Runnable? = null
+        private var pivotInitialized = false
         // 透明度、位移和缩放共用一个进度，退场可以沿用入场的速度折返。
         private val animation = SpringAnimation(progress).apply {
             spring = SpringForce(1f).setStiffness(625f).setDampingRatio(0.8f)
@@ -80,9 +81,19 @@ internal object DockMotion {
         }
 
         private fun draw(value: Float) {
-            val scale = 0.97f + 0.03f * value
             view.alpha = value.coerceIn(0f, 1f)
-            if (view.height > 0) view.pivotY = view.height.toFloat()
+            if (view.width <= 0 || view.height <= 0) return
+            if (!pivotInitialized) {
+                // 窗口靠边时已被收敛，以缩放前的实际屏幕位置换算图标中心。
+                if (anchorCenterX != null) {
+                    val location = IntArray(2)
+                    view.getLocationOnScreen(location)
+                    view.pivotX = (anchorCenterX - location[0]).coerceIn(0, view.width).toFloat()
+                }
+                pivotInitialized = true
+            }
+            val scale = 0.97f + 0.03f * value
+            view.pivotY = view.height.toFloat()
             view.scaleX = scale
             view.scaleY = scale
             view.translationY = offsetPx * (1f - value)

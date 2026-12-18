@@ -11,6 +11,7 @@ import com.car.dockbar.dock.DockHost
 import com.car.dockbar.dock.OriginalDockRequest
 import com.car.dockbar.dock.levelIcon
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -62,6 +63,7 @@ import com.car.dockbar.vehicle.SensorBridge
 import com.car.dockbar.util.Prefs
 import com.car.dockbar.vehicle.VehicleBridge
 import com.car.dockbar.vehicle.VehicleController
+import kotlin.math.abs
 
 /**
  * Dock 悬浮栏前台服务。
@@ -172,6 +174,8 @@ class DockOverlayService : Service() {
 
     // --- 显示/隐藏状态机（对齐吉利 oneOS Dock 的 dockstate 包） ---
     private var stateMachine: DockStateMachine? = null
+    private var dockPressed = false
+    private val interactivePopups = mutableSetOf<View>()
 
     // --- 空调控制浮窗（点击温度 / 风速弹出，双温共用） ---
     private var hvacPop: HvacControlPopup? = null
@@ -199,8 +203,7 @@ class DockOverlayService : Service() {
 
     private var statusLabel: DockStatusLabel? = null
 
-    /** 淡入淡出进行中标记，避免动画重入 */
-    private var animating = false
+    private var visibilityTransition = 0L
 
     private var receiver: BroadcastReceiver? = null
     private var running = false
@@ -554,17 +557,16 @@ class DockOverlayService : Service() {
                 receiver = null
             }
         }
+        stateMachine?.dispose()
+        stateMachine = null
         detachGestureStrip()
         root?.animate()?.cancel()
-        root?.let { runCatching { wm.removeViewImmediate(it) } }
-        viewAttached = false
+        detachView()
         root = null
         clearBindings()
         closeDockPopups()
         statusLabel?.destroy()
         statusLabel = null
-        stateMachine?.dispose()
-        stateMachine = null
         ForegroundTracker.listener = null
         ForegroundTracker.windowStateListener = null
     }
@@ -572,7 +574,6 @@ class DockOverlayService : Service() {
     private fun clearBindings() {
         mountedEntries.clear()
         lastBoundSnapshot = null
-        animating = false
     }
 
     private fun closeDockPopups() {
@@ -603,12 +604,10 @@ class DockOverlayService : Service() {
         if (!alive || !Prefs.overlayEnabled(this)) return
         Logx.d("重载 Dock 配置")
         val hadRoot = root != null
-        stateMachine?.requestHide(HideReason.MANUAL)
-        // 取消旧 View 上未完成的动画，否则它的 withEndAction 会在重建后
-        // 把"新"窗口当成旧窗口摘掉
+        stateMachine?.dispose()
+        stateMachine = null
         root?.animate()?.cancel()
-        root?.let { runCatching { wm.removeViewImmediate(it) } }
-        viewAttached = false
+        detachView()
         root = null
         clearBindings()
         if (!canDrawOverlay()) {
@@ -637,7 +636,8 @@ class DockOverlayService : Service() {
 
         val layout = DockLayout(ctx).apply {
             onPressChanged = { down ->
-                if (down) stateMachine?.pauseAutoHide() else stateMachine?.onUserIdle()
+                dockPressed = down
+                onUserInteraction()
             }
         }
         populateDock(layout)
@@ -711,7 +711,7 @@ class DockOverlayService : Service() {
     private fun rebuildDockContent(layout: DockLayout) {
         if (mountedIconTheme != Prefs.dockIconTheme(this)) {
             closeDockPopups()
-            stateMachine?.onUserIdle()
+            onUserInteraction()
         }
         layout.removeAllViews()
         mountedEntries.clear()
@@ -747,7 +747,7 @@ class DockOverlayService : Service() {
         val sm = DockStateMachine(main, object : DockStateMachine.Listener {
             override fun onShowStart(from: DockState) {
                 Logx.d("状态机：显示（from=$from）")
-                fadeIn()
+                animateDockVisibility(visible = true, fromHidden = from == DockState.HIDDEN)
             }
 
             override fun onShown() {
@@ -758,7 +758,7 @@ class DockOverlayService : Service() {
 
             override fun onHideStart(reason: HideReason) {
                 Logx.d("状态机：隐藏（reason=$reason）")
-                fadeOut()
+                animateDockVisibility(visible = false)
             }
 
             override fun onHidden() {
@@ -775,14 +775,22 @@ class DockOverlayService : Service() {
         main.postDelayed({ if (stateMachine === sm && !attached) attachGestureStrip() }, 800)
     }
 
-    /** 一次操作结束（点击抬手）：从现在开始按设定时长计时 */
+    /** 手指离开且没有可交互的弹窗时，开始临时显示倒计时。 */
     private fun onUserInteraction() {
-        stateMachine?.onUserIdle()
+        val sm = stateMachine ?: return
+        if (dockPressed || interactivePopups.isNotEmpty()) sm.pauseAutoHide() else sm.onUserIdle()
     }
 
-    /** 弹窗还开着，或手指按住：先停表 */
-    private fun pauseAutoHide() {
-        stateMachine?.pauseAutoHide()
+    private fun popupInteraction(tempShowMs: Long? = null): (View, Boolean) -> Unit = { view, opened ->
+        if (opened) {
+            interactivePopups.add(view)
+            if (tempShowMs != null && stateMachine?.state == DockState.HIDDEN) {
+                stateMachine?.requestTempShow(tempShowMs)
+            }
+        } else {
+            interactivePopups.remove(view)
+        }
+        onUserInteraction()
     }
 
     /**
@@ -854,57 +862,50 @@ class DockOverlayService : Service() {
         Logx.d(if (clear) "纯色：系统桌面前台 → 底色透明" else "纯色：离开桌面 → 恢复纯色")
     }
 
-    private fun slideOffset() = Prefs.slideOffsetPx(this).toFloat()
-
-    /** 隐藏时一律向下移动至少一个屏幕高度，确保 Dock 完全离开可视区域。 */
-    private fun slideOutOffset(v: View): Float {
-        val screenHeight = maxOf(Prefs.screenHeightPx(this), resources.displayMetrics.heightPixels)
-        val dockHeight = maxOf(v.height, Prefs.dockHeightPx(this))
-        return (screenHeight + dockHeight).toFloat()
-    }
-
-    private fun fadeIn() {
-        val v = root ?: return
-        if (!ensureViewAttached()) {
-            // 挂不上就别卡在 SHOWING，直接回 HIDDEN
-            animating = false
-            stateMachine?.onHideAnimEnd()
-            return
-        }
-        val dur = Prefs.fadeDurationMs(this).coerceAtLeast(0L)
-        animating = true
-        v.translationY = slideOffset()
-        v.alpha = 0f
-        v.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(dur)
-            .withEndAction {
-                animating = false
-                // 只有"这个 View 还是当前根"才算数，避免 reload 后旧动画打新窗口
-                if (root === v) stateMachine?.onShowAnimEnd()
-            }
-            .start()
-        attached = true
-    }
-
-    private fun fadeOut() {
+    private fun animateDockVisibility(visible: Boolean, fromHidden: Boolean = false) {
+        val sm = stateMachine ?: return
+        val transition = ++visibilityTransition
         val v = root
-        val dur = Prefs.fadeDurationMs(this).coerceAtLeast(0L)
-        animating = true
         if (v == null) {
-            stateMachine?.onHideAnimEnd()
+            if (visible) sm.onShowFailed() else sm.onHideAnimEnd()
+            return
+        }
+        v.animate().cancel()
+        val travel = Prefs.slideOffsetPx(this).coerceAtLeast(0).toFloat()
+        if (visible) {
+            if (fromHidden || !viewAttached) {
+                v.alpha = 0f
+                v.translationY = travel
+            }
+            if (!ensureViewAttached()) {
+                sm.onShowFailed()
+                return
+            }
+        }
+
+        val targetAlpha = if (visible) 1f else 0f
+        val targetY = if (visible) 0f else travel
+        val complete = Runnable {
+            if (transition != visibilityTransition || stateMachine !== sm || root !== v) return@Runnable
+            if (visible) sm.onShowAnimEnd()
+            else {
+                detachView()
+                sm.onHideAnimEnd()
+            }
+        }
+        // 反向时沿用当前透明度和位置，按剩余距离折算时长；窗口靠摘除完成隐藏。
+        val duration = (Prefs.fadeDurationMs(this).coerceAtLeast(0L) * abs(targetAlpha - v.alpha)).toLong()
+        if (duration == 0L || !ValueAnimator.areAnimatorsEnabled()) {
+            v.alpha = targetAlpha
+            v.translationY = targetY
+            complete.run()
             return
         }
         v.animate()
-            .alpha(0f)
-            .translationY(slideOutOffset(v))
-            .setDuration(dur)
-            .withEndAction {
-                animating = false
-                if (root === v) detachView()
-                stateMachine?.onHideAnimEnd()
-            }
+            .alpha(targetAlpha)
+            .translationY(targetY)
+            .setDuration(duration)
+            .withEndAction(complete)
             .start()
     }
 
@@ -913,7 +914,6 @@ class DockOverlayService : Service() {
         if (viewAttached) return true
         val p = params ?: return false
         return runCatching {
-            v.translationY = 0f
             wm.addView(v, p)
             viewAttached = true
             attached = true
@@ -927,9 +927,12 @@ class DockOverlayService : Service() {
     }
 
     private fun detachView() {
-        val v = root ?: return
-        if (viewAttached) runCatching { wm.removeViewImmediate(v) }
+        if (viewAttached) root?.let { v ->
+            runCatching { wm.removeViewImmediate(v) }.onFailure { Logx.e("移除 Dock 窗口失败", it) }
+        }
         viewAttached = false
+        attached = false
+        dockPressed = false
     }
 
     // =====================================================================
@@ -1035,7 +1038,7 @@ class DockOverlayService : Service() {
                     gestureFromExtension && tap && !gestureSwiped
                 gestureTracking = false
                 if (forward) passThroughTap(gestureDownX, gestureDownY)
-                else stateMachine?.onUserIdle()
+                else onUserInteraction()
             }
         }
     }
@@ -1076,22 +1079,8 @@ class DockOverlayService : Service() {
     }
 
     private fun showHvacPopup(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = hvacPop ?: HvacControlPopup(this).also { p ->
-            p.onDismissed = {
-                // 控制面板收起后，若 Dock 仍应隐藏则交还给状态机
-                if (stateMachine?.state == DockState.HIDDEN) {
-                    stateMachine?.requestTempShow(0)
-                }
-                stateMachine?.onUserIdle()
-            }
-            hvacPop = p
-        }
+        val pop = hvacPop ?: HvacControlPopup(this, popupInteraction(8000L)).also { hvacPop = it }
         pop.show(anchor)
-        // Dock 已隐藏时，在面板期间临时显示；收起逻辑由临时显示状态机处理。
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(8000L)
-        }
     }
 
     /**
@@ -1100,33 +1089,19 @@ class DockOverlayService : Service() {
      *
      * @param anchor 触发弹窗的「风向」图标，弹窗位置贴着它
      */
-    private fun showAirDirectionPopup(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = airDirPop ?: AirDirectionPopup(this).also {
-            it.onDismissed = { stateMachine?.onUserIdle() }
-            airDirPop = it
-        }
-        pop.toggle(anchor)
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(5000L)
-        }
+    private fun showAirDirectionPopup(anchor: View, gestureDownTime: Long?) {
+        val pop = airDirPop ?: AirDirectionPopup(this, onInteractionChanged = popupInteraction(5000L))
+            .also { airDirPop = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
     /**
      * 点击快捷应用按钮打开 2×3 快捷应用面板，与车机设置按钮并列。
      * 位置贴着触发图标、点外面关闭、无 × 按钮（统一规范见 [DockPopupChrome]）。
      */
-    private fun showAppDrawer(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = appDrawerPop ?: AppDrawerPopup(this) { pauseAutoHide() }
-            .also {
-                it.onDismissed = { stateMachine?.onUserIdle() }
-                appDrawerPop = it
-            }
-        // ★ toggle：开着就关（快速连点不会「出不来」）
-        // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-        if (pop.isShowing) pop.dismiss() else if (!DockPopupChrome.shouldSuppressShow()) pop.show(anchor)
-        else Logx.d("快捷应用面板：刚被点外面关掉，忽略本次点击")
+    private fun showAppDrawer(anchor: View, gestureDownTime: Long?) {
+        val pop = appDrawerPop ?: AppDrawerPopup(this, popupInteraction()).also { appDrawerPop = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
     /**
@@ -1148,74 +1123,35 @@ class DockOverlayService : Service() {
      * 长按温度组合按钮的中间值打开温度弹窗；主驾和副驾使用独立布局，zone 变化时重建实例。
      * 弹窗锚定触发图标，点外关闭且不显示关闭按钮。
      */
-    private fun showAirQualityPopup(anchor: View? = null, isDriver: Boolean = true) {
-        pauseAutoHide()
+    private fun showAirQualityPopup(anchor: View, gestureDownTime: Long?, isDriver: Boolean) {
         val zone = if (isDriver) TemperaturePopup.ZONE_DRIVER else TemperaturePopup.ZONE_PASSENGER
         val existing = airQualityPop
         if (existing != null && existing.zone != zone) {
             existing.destroy()
             airQualityPop = null
         }
-        val pop = airQualityPop ?: TemperaturePopup(this, zone).also {
-            it.onDismissed = { stateMachine?.onUserIdle() }
-            airQualityPop = it
-        }
-        // ★ toggle：开着就关（快速连点不会「出不来」）
-        // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-        if (pop.isShowing) {
-            pop.hide()
-            Logx.d("温度弹窗：再次点击 → 关闭")
-        } else if (!DockPopupChrome.shouldSuppressShow()) {
-            pop.show(anchor)
-        } else {
-            Logx.d("温度弹窗：刚被点外面关掉，忽略本次点击")
-        }
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(5000L)
-        }
+        val pop = airQualityPop ?: TemperaturePopup(this, zone, popupInteraction(5000L)).also { airQualityPop = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
-    private fun showVolumePopup(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = volumePop ?: VolumePopup(this).also {
-            it.onDismissed = { stateMachine?.onUserIdle() }
-            volumePop = it
-        }
-        pop.toggle(anchor)
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(6000L)
-        }
+    private fun showVolumePopup(anchor: View, gestureDownTime: Long?) {
+        val pop = volumePop ?: VolumePopup(this, onInteractionChanged = popupInteraction(6000L)).also { volumePop = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
     /**
      * 单击座椅按钮打开座椅弹窗，显示主驾通风和加热档位。
      * 弹窗锚定触发图标，点外关闭且不显示关闭按钮。
      */
-    private fun showSeatPopup(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = seatPopup ?: SeatPopup(this).also {
-            it.onDismissed = { stateMachine?.onUserIdle() }
-            seatPopup = it
-        }
-        // ★ toggle：开着就关（快速连点不会「出不来」）
-        // 点外关闭后抑制同一手势的收尾事件再次打开弹窗。
-        if (pop.isShowing) pop.hide() else if (!DockPopupChrome.shouldSuppressShow()) pop.show(anchor)
-        else Logx.d("座椅弹窗：刚被点外面关掉，忽略本次点击")
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(5000L)
-        }
+    private fun showSeatPopup(anchor: View, gestureDownTime: Long?) {
+        val pop = seatPopup ?: SeatPopup(this, popupInteraction(5000L)).also { seatPopup = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
-    private fun showSeatClimatePopup(anchor: View? = null) {
-        pauseAutoHide()
-        val pop = seatClimatePopup ?: SeatClimatePopup(this).also {
-            it.onDismissed = { stateMachine?.onUserIdle() }
-            seatClimatePopup = it
-        }
-        pop.toggle(anchor)
-        if (stateMachine?.state == DockState.HIDDEN) {
-            stateMachine?.requestTempShow(8000L)
-        }
+    private fun showSeatClimatePopup(anchor: View, gestureDownTime: Long?) {
+        val pop = seatClimatePopup ?: SeatClimatePopup(this, onInteractionChanged = popupInteraction(8000L))
+            .also { seatClimatePopup = it }
+        pop.toggle(anchor, gestureDownTime)
     }
 
     /** Dock 动作切换双温同步。 */
@@ -1481,15 +1417,15 @@ class DockOverlayService : Service() {
 
     private inner class ServiceDockHost : DockHost {
         override fun onGesture() = onUserInteraction()
-        override fun showPopup(popup: String, anchor: android.view.View) {
+        override fun showPopup(popup: String, anchor: View, gestureDownTime: Long?) {
             when (popup) {
-                "airDirection" -> showAirDirectionPopup(anchor)
-                "appDrawer" -> showAppDrawer(anchor)
-                "temperatureDriver" -> showAirQualityPopup(anchor, true)
-                "temperaturePassenger" -> showAirQualityPopup(anchor, false)
-                "volume" -> showVolumePopup(anchor)
-                "seat" -> showSeatPopup(anchor)
-                "seatClimate" -> showSeatClimatePopup(anchor)
+                "airDirection" -> showAirDirectionPopup(anchor, gestureDownTime)
+                "appDrawer" -> showAppDrawer(anchor, gestureDownTime)
+                "temperatureDriver" -> showAirQualityPopup(anchor, gestureDownTime, isDriver = true)
+                "temperaturePassenger" -> showAirQualityPopup(anchor, gestureDownTime, isDriver = false)
+                "volume" -> showVolumePopup(anchor, gestureDownTime)
+                "seat" -> showSeatPopup(anchor, gestureDownTime)
+                "seatClimate" -> showSeatClimatePopup(anchor, gestureDownTime)
             }
         }
         override fun toggleAcFromDock() = this@DockOverlayService.toggleAcFromDock()
