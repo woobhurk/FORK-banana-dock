@@ -7,7 +7,8 @@ internal enum class StatusBarItem(val id: String, val title: String, val widget:
     VOLUME("volume", "音量", Builtin.VOLUME),
     FAN("fan", "风量", Builtin.FAN_COMBO),
     AIR("air", "风向", Builtin.AIR),
-    VENT("vent", "座椅通风", Builtin.VENT);
+    VENT("vent", "座椅通风", Builtin.VENT),
+    RECIRC("recirc", "内外循环", Builtin.RECIRC);
 
     companion object {
         fun order(items: List<StatusBarItem>): List<StatusBarItem> =

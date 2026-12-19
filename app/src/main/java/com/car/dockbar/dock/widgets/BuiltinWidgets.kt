@@ -108,8 +108,12 @@ private fun iconWidget(
     override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
         val view = DockIconView(
             ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha, iconTheme,
-            statusBarColors = compact && (bindKind == BindKind.VENT || bindKind == BindKind.AIR),
+            statusBarColors = compact && (bindKind == BindKind.VENT || bindKind == BindKind.AIR || bindKind == BindKind.RECIRC),
         )
+        if (compact && bindKind == BindKind.RECIRC) {
+            // 循环车身留白较多，状态栏专用放大到约 35×24px 的可见轮廓。
+            view.setIconSizePx(DockMetrics.statusBarRecircIconSizePx(iconPx))
+        }
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
     }
 }
@@ -356,9 +360,13 @@ internal object BuiltinWidgets {
 
 private fun paintIcon(view: DockIconView, kind: BindKind, snapshot: DockSnapshot) {
     when (kind) {
-        BindKind.RECIRC -> view.setIcon(
-            if (snapshot.recircInside) R.drawable.ic_default_solid_ac_cycle_inner else R.drawable.ic_default_solid_ac_cycle_outer
-        )
+        BindKind.RECIRC -> {
+            val inside = snapshot.recircInside
+            view.setIcon(
+                if (inside) R.drawable.ic_default_solid_ac_cycle_inner else R.drawable.ic_default_solid_ac_cycle_outer,
+            )
+            view.contentDescription = if (inside) "内循环，点击切换外循环" else "外循环，点击切换内循环"
+        }
         BindKind.AIR -> {
             val power = snapshot.powerState
             val stopped = power == PowerState.OFF

@@ -5,7 +5,7 @@
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path
-        android:fillColor="#FFFFFFFF"
+        android:fillColor="@color/dock_recirc_inner_palette"
         android:fillType="evenOdd"
         android:pathData="M6 34.8 Q6 29.7 11 28.3 L17.2 26.5 L23.8 19 C26.6 15.9 29 15 33.4 15
             H38.3 Q45 15 48.4 20.4 L52.6 26.9 Q58 29.2 58 34.7 V39.5
