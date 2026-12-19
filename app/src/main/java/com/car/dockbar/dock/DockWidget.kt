@@ -74,7 +74,6 @@ object DockMetrics {
     const val SPAN3_FIXED_PX = 290
     const val MUSIC_MIN_WIDTH_PX = 295
     const val MUSIC_MAX_WIDTH_PX = 500
-    internal fun statusBarRecircIconSizePx(iconPx: Int) = (iconPx * 1.125f).roundToInt().coerceAtLeast(1)
 
     internal fun iconSizePx(context: Context) = (DEFAULT_ICON_PX * Prefs.iconScale(context)).toInt().coerceAtLeast(12)
 

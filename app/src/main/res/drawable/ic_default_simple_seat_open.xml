@@ -4,16 +4,22 @@
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-    <path
-        android:pathData="M9.5 9.2 L17.6 7.0 C20.2 11.0 19.8 13.8 18.5 16.8 C23.0 21.0 25.8 26.5 26.2 35.8 L18.8 39.2 Z M31.2 38.8 C36.2 38.6 41.4 35.8 46.8 35.8 L54.4 37.6 V47.0 H25.0 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.9"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter" />
-    <path
-        android:pathData="M23 54.7 H50 M27 51.2 L23 54.7 L27 58.2 M46 51.2 L50 54.7 L46 58.2"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.7"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter" />
+    <group
+        android:scaleX="0.932"
+        android:scaleY="0.932"
+        android:translateX="1.5365"
+        android:translateY="4.7043">
+        <path
+            android:pathData="M9.5 9.2 L17.6 7.0 C20.2 11.0 19.8 13.8 18.5 16.8 C23.0 21.0 25.8 26.5 26.2 35.8 L18.8 39.2 Z M31.2 38.8 C36.2 38.6 41.4 35.8 46.8 35.8 L54.4 37.6 V47.0 H25.0 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2.9"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M23 54.7 H50 M27 51.2 L23 54.7 L27 58.2 M46 51.2 L50 54.7 L46 58.2"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2.7"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+    </group>
 </vector>

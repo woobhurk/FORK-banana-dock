@@ -110,10 +110,6 @@ private fun iconWidget(
             ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha, iconTheme,
             statusBarColors = compact && (bindKind == BindKind.VENT || bindKind == BindKind.AIR || bindKind == BindKind.RECIRC),
         )
-        if (compact && bindKind == BindKind.RECIRC) {
-            // 循环车身留白较多，状态栏专用放大到约 35×24px 的可见轮廓。
-            view.setIconSizePx(DockMetrics.statusBarRecircIconSizePx(iconPx))
-        }
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
     }
 }

@@ -169,9 +169,8 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val height = statusBarHeightPx().coerceIn(1, screen.y)
         val heightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
         val items = enabledButtons.filter { it != StatusBarItem.VENT || VehicleController.state.seatVentVisible(driver = true) }
-        // Dock 控制图形留边较多，两种画布尺寸都以原厂喇叭的可见轮廓为参照。
-        val iconLimit = minOf(height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
-        val strip = buttonStrip(ButtonSpec(items, minOf(dp(46), iconLimit), theme))
+        val iconPx = minOf(dp(46), height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
+        val strip = buttonStrip(ButtonSpec(items, iconPx, theme))
         val showVolume = StatusBarItem.VOLUME in items
         if (strip != null) {
             updateButtonShadows(strip)
@@ -183,11 +182,10 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         val readings = if (Prefs.vehicleApiEnabled(service) && !Prefs.simulate(service)) {
             VehicleController.sensorTemperatureSnapshot(now)
         } else null
-        val temperatureIconPx = minOf(dp(36), iconLimit)
-        val label = temperature ?: BarWindow(TemperatureStatusView(service, temperatureIconPx, theme), touchable = false)
+        val label = temperature ?: BarWindow(TemperatureStatusView(service, iconPx, theme), touchable = false)
             .also { temperature = it }
         val temperatureView = label.view as TemperatureStatusView
-        temperatureView.setIcons(theme, temperatureIconPx)
+        temperatureView.setIcons(theme, iconPx)
         temperatureView.setShadowEnabled(shadowEnabled)
         temperatureView.setTemperatures(readings?.ambientC.toLabel(), readings?.cabinC.toLabel())
         val numberSize = fitNumberSize(screen.x, height, temperatureView, strip)

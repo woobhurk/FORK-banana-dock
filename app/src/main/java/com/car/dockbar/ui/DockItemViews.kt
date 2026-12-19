@@ -159,7 +159,6 @@ class VolumeDockButton(
     iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
 ) : FrameLayout(context) {
     private val icon = DockIconView(context, R.drawable.ic_default_solid_volume, iconPx, iconTheme = iconTheme)
-    private val shiftIconForLevel = iconTheme != DockIconTheme.DEFAULT_SOLID
     private val level = TextView(context).apply {
         setTextColor(DockBarPalette.DEFAULT.text)
         typeface = AppFont.bold(context)
@@ -200,8 +199,8 @@ class VolumeDockButton(
         val height = sizeLimit(heightMeasureSpec)
         val iconSize = minOf(iconPx, width, height)
         icon.setIconSizePx(iconSize)
-        // 线框喇叭的外圈声波需要给右下角的档位数字留空。
-        if (shiftIconForLevel) icon.image.translationY = -iconSize / 20f
+        // 喇叭与右下角档位共用一个图标画布，三套主题预留相同的读数空间。
+        icon.image.translationY = -iconSize / 8f
         val textSize = minOf(iconSize, DockMetrics.FAN_COMBO_VALUE_PX) * DockMetrics.LEVEL_TEXT_SCALE
         if (level.textSize != textSize) level.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         val iconEndSpace = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
@@ -409,9 +408,8 @@ class DockMusicView @JvmOverloads constructor(
     /** 当前生效的字号缓存，避免在 onMeasure 中反复触发 requestLayout。 */
     private var curTitlePx = -1f
     private var curArtistPx = -1f
-    // 媒体矢量裁去多余留白，避免 FIT_CENTER 缩小播放、暂停和下一首的可见轮廓。
-    val btnPlay = DockIconView(context, R.drawable.ic_default_solid_pause, (18 * 1.8f * iconScale).toInt())
-    val btnNext = DockIconView(context, R.drawable.ic_default_solid_next, (18 * 1.8f * iconScale).toInt()).apply {
+    val btnPlay = DockIconView(context, R.drawable.ic_default_solid_pause, PLAY_ICON_MIN_PX)
+    val btnNext = DockIconView(context, R.drawable.ic_default_solid_next, PLAY_ICON_MIN_PX).apply {
         contentDescription = "下一首"
     }
 

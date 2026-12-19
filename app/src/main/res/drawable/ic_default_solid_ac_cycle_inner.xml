@@ -4,14 +4,20 @@
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-    <path
-        android:fillColor="@color/dock_recirc_inner_palette"
-        android:fillType="evenOdd"
-        android:pathData="M6 34.8 Q6 29.7 11 28.3 L17.2 26.5 L23.8 19 C26.6 15.9 29 15 33.4 15
-            H38.3 Q45 15 48.4 20.4 L52.6 26.9 Q58 29.2 58 34.7 V39.5
-            Q58 43.5 54 43.5 H51.7 a6.7 6.7 0 0 1 -13.4 0 H25.7 a6.7 6.7 0 0 1 -13.4 0 H10 Q6 43.5 6 39.5 Z
-            M26 22 H38 a7.5 7.5 0 0 1 0 15 H28.5 V38.5 Q28.5 40.8 26.5 39.5 L20.8 35.8 Q19 34.6 20.8 33.4 L26.5 29.7
-            Q28.5 28.4 28.5 30.7 V32.3 H38 a2.8 2.8 0 0 0 0 -5.6 H26 a2.35 2.35 0 0 1 0 -4.7 Z
-            M16.6 43.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 Z
-            M42.6 43.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 Z" />
+    <group
+        android:scaleX="0.99571"
+        android:scaleY="0.99571"
+        android:translateX="0.0163"
+        android:translateY="-0.6765">
+        <path
+            android:fillColor="@color/dock_recirc_inner_palette"
+            android:fillType="evenOdd"
+            android:pathData="M6 34.8 Q6 29.7 11 28.3 L17.2 26.5 L23.8 19 C26.6 15.9 29 15 33.4 15
+                H38.3 Q45 15 48.4 20.4 L52.6 26.9 Q58 29.2 58 34.7 V39.5
+                Q58 43.5 54 43.5 H51.7 a6.7 6.7 0 0 1 -13.4 0 H25.7 a6.7 6.7 0 0 1 -13.4 0 H10 Q6 43.5 6 39.5 Z
+                M26 22 H38 a7.5 7.5 0 0 1 0 15 H28.5 V38.5 Q28.5 40.8 26.5 39.5 L20.8 35.8 Q19 34.6 20.8 33.4 L26.5 29.7
+                Q28.5 28.4 28.5 30.7 V32.3 H38 a2.8 2.8 0 0 0 0 -5.6 H26 a2.35 2.35 0 0 1 0 -4.7 Z
+                M16.6 43.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 Z
+                M42.6 43.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 Z" />
+    </group>
 </vector>

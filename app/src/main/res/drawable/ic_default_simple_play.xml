@@ -4,10 +4,16 @@
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-    <path
-        android:pathData="M19 14 L50 32 L19 50 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.0"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter" />
+    <group
+        android:scaleX="1.11272"
+        android:scaleY="1.11272"
+        android:translateX="-6.1567"
+        android:translateY="-3.6005">
+        <path
+            android:pathData="M19 14 L50 32 L19 50 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3.0"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+    </group>
 </vector>
