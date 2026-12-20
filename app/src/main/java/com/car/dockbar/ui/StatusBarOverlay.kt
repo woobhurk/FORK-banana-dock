@@ -168,8 +168,16 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         if (screen.x <= 0 || screen.y <= 0) return
         val height = statusBarHeightPx().coerceIn(1, screen.y)
         val heightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+        val savedX = Prefs.statusBarTemperatureXPx(service)
+        val preferredX = savedX?.let {
+            scaleCoordinate(it, Prefs.STATUS_BAR_TEMPERATURE_MAX_X_PX, screen.x - 1)
+        } ?: defaultLeftPx(service, screen.x)
+        val rightLimit = if (savedX == null) {
+            scaleCoordinate(DEFAULT_RIGHT_LIMIT_REFERENCE_PX, Prefs.STATUS_BAR_TEMPERATURE_MAX_X_PX + 1, screen.x)
+        } else screen.x
+        val widthBudget = (rightLimit - (if (savedX == null) preferredX else 0)).coerceAtLeast(1)
         val items = enabledButtons.filter { it != StatusBarItem.VENT || VehicleController.state.seatVentVisible(driver = true) }
-        val iconPx = minOf(dp(46), height * 4 / 5, screen.x / (8 + 2 * items.size)).coerceAtLeast(1)
+        val iconPx = minOf(dp(46), height * 4 / 5, widthBudget / (5 + 2 * items.size)).coerceAtLeast(1)
         val strip = buttonStrip(ButtonSpec(items, iconPx, theme))
         val showVolume = StatusBarItem.VOLUME in items
         if (strip != null) {
@@ -188,23 +196,20 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         temperatureView.setIcons(theme, iconPx)
         temperatureView.setShadowEnabled(shadowEnabled)
         temperatureView.setTemperatures(readings?.ambientC.toLabel(), readings?.cabinC.toLabel())
-        val numberSize = fitNumberSize(screen.x, height, temperatureView, strip)
+        val numberSize = fitNumberSize(widthBudget, height, temperatureView, strip)
         temperatureView.numberSizePx = numberSize
         strip?.readouts?.forEach { it.numberSizePx = numberSize }
 
         strip?.window?.view?.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightSpec)
         val buttonsWidth = strip?.window?.view?.measuredWidth ?: 0
-        val widthLimit = (screen.x - buttonsWidth).coerceAtLeast(1)
+        val widthLimit = (widthBudget - buttonsWidth).coerceAtLeast(1)
         temperatureView.measure(MeasureSpec.makeMeasureSpec(widthLimit, MeasureSpec.AT_MOST), heightSpec)
 
         val width = temperatureView.measuredWidth + buttonsWidth
-        val preferredX = Prefs.statusBarTemperatureXPx(service)?.let {
-            scaleCoordinate(it, Prefs.STATUS_BAR_TEMPERATURE_MAX_X_PX, screen.x - 1)
-        } ?: defaultLeftPx(service, screen.x)
         val preferredY = scaleCoordinate(
             Prefs.statusBarTemperatureYPx(service), Prefs.STATUS_BAR_TEMPERATURE_MAX_Y_PX, screen.y - 1,
         )
-        val x = preferredX.coerceIn(0, (screen.x - width).coerceAtLeast(0))
+        val x = preferredX.coerceIn(0, (rightLimit - width).coerceAtLeast(0))
         val y = preferredY.coerceIn(0, screen.y - height)
         label.place(x, y)
         strip?.window?.place(x + temperatureView.measuredWidth, y)
@@ -255,8 +260,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         if (spec.items.isEmpty()) return null
 
         val dividerWidth = dp(1).coerceAtLeast(1)
-        val extraPadding = (spec.iconPx / 5f).roundToInt()
-        val startPadding = StatusBarShadow.radiusPx(service) + extraPadding
+        val startPadding = StatusBarShadow.radiusPx(service)
         val divider = ShapeDrawable(object : RectShape() {
             override fun draw(canvas: Canvas, paint: Paint) {
                 val bounds = rect()
@@ -278,17 +282,14 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
             dividerPadding = dp(6)
             showDividers = LinearLayout.SHOW_DIVIDER_BEGINNING or LinearLayout.SHOW_DIVIDER_MIDDLE
         }
-        val iconSlotWidth = DockMetrics.compactSizePx(DockMetrics.SLOT_FIXED_PX, spec.iconPx) + 2 * extraPadding
+        val iconSlotWidth = DockMetrics.compactSizePx(DockMetrics.SLOT_FIXED_PX, spec.iconPx)
         val entries = spec.items.map { item ->
             val widget = requireNotNull(item.widget)
             val entry = DockEntry("status_${item.id}", "builtin", widget.action, item.title, span = widget.span)
             DockCatalog.mount(
                 service, entry, host, attachGestures = true, iconPx = spec.iconPx, iconTheme = spec.theme, compact = true,
             ).also {
-                val width = if (it.view is StatusBarValueButton) {
-                    it.view.setPadding(extraPadding, 0, extraPadding, 0)
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                } else iconSlotWidth
+                val width = if (it.view is StatusBarValueButton) LinearLayout.LayoutParams.WRAP_CONTENT else iconSlotWidth
                 bar.addView(it.view, LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.MATCH_PARENT))
             }
         }
@@ -389,7 +390,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         private val outdoorIconPaint = Paint(textPaint).apply { color = 0xFFFFD166.toInt() }
         private val cabinIconPaint = Paint(textPaint).apply { color = 0xFF9DDCFF.toInt() }
         private val iconGap = dp(7).toFloat()
-        private val groupGap = dp(18).toFloat()
+        private val groupGap = dp(12).toFloat()
         private val sidePadding = dp(3).toFloat()
         private var outdoorIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_outdoor)
         private var cabinIcon = loadIcon(R.drawable.ic_default_solid_status_temperature_cabin)
@@ -488,8 +489,8 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     companion object {
         private const val WINDOW_TYPE = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         private const val MISSING_TEMPERATURE = "--℃"
-        // 实车截图校准的像素偏移不随屏幕密度缩放。
-        private const val TEMPERATURE_OFFSET_X_PX = 24
+        // 1920px 参考画面上原厂 AQS 从约 1772px 起，默认栏右侧留出约 20px。
+        private const val DEFAULT_RIGHT_LIMIT_REFERENCE_PX = 1752
 
         fun defaultReferenceXPx(context: Context): Int {
             val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -500,8 +501,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         }
 
         private fun defaultLeftPx(context: Context, width: Int): Int =
-            width / 2 + StatusBarNumberStyle.clockHalfWidthPx + (20 * context.resources.displayMetrics.density).toInt() +
-                TEMPERATURE_OFFSET_X_PX
+            width / 2 + StatusBarNumberStyle.clockHalfWidthPx + (20 * context.resources.displayMetrics.density).toInt()
 
         private fun scaleCoordinate(value: Int, fromMax: Int, toMax: Int): Int =
             (value * (toMax.toFloat() / fromMax)).roundToInt()

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item android:color="@color/status_bar_air_body" app:state_status_bar_icon="true" />
+    <item android:color="@color/status_bar_recirc_outer" app:state_status_bar_icon="true" />
     <item android:color="#FFF5F5F7" />
 </selector>
