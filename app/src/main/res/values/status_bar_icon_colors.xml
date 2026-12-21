@@ -2,8 +2,8 @@
 <resources>
     <attr name="state_status_bar_icon" format="boolean" />
 
-    <color name="status_bar_volume_body">#FFFFD166</color>
-    <color name="status_bar_volume_wave">#FFFFAD6B</color>
+    <color name="status_bar_volume_body">#FFF6A8DA</color>
+    <color name="status_bar_volume_wave">#FFE986C9</color>
     <color name="status_bar_fan_blade">#FF83E4D0</color>
     <color name="status_bar_fan_blade_alt">#FF54CFBB</color>
     <color name="status_bar_fan_hub">#FFBEFAED</color>

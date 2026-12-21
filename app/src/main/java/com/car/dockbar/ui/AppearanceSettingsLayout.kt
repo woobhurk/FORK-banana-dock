@@ -74,9 +74,6 @@ internal class AppearanceSettingsLayout(activity: Activity) : SettingsPageLayout
             seek.minimumHeight = dp(48)
             add(sizing, seek, 4)
         }
-        val music = card(left, "音乐信息", "滚到开头或结尾后，停顿多久再反向滚动")
-        musicHold.setPadding(0, dp(6), 0, dp(6))
-        add(music, musicHold, 8)
         val lighting = card(right, "日夜与透明度", "按当前背景形态显示可用选项")
         add(lighting, followNight, 16)
         divider(lighting)
@@ -84,5 +81,8 @@ internal class AppearanceSettingsLayout(activity: Activity) : SettingsPageLayout
         add(lighting, day, 14)
         add(lighting, night, 14)
         add(lighting, preview, 20)
+        val music = card(right, "音乐信息", "滚到开头或结尾后，停顿多久再反向滚动")
+        musicHold.setPadding(0, dp(6), 0, dp(6))
+        add(music, musicHold, 8)
     }
 }
