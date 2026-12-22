@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 基于 Google Material Symbols Sharp，按 Dock 的画布和状态配色调整。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:scaleX="0.067166667"
+        android:scaleY="0.067166667"
+        android:translateX="-0.571061"
+        android:translateY="60.06644">
+        <path
+            android:pathData="M681 -120H240L129-552q-4-15-6.5-30.5T120-614q0-28 6.5-55t19.5-52q9-18 25.5-28.5T208-760q23 0 40 17t17 40q0 11-4 21t-12 18q-19 20-22.5 46.5T234-566l20 42q29 63 47.5 130T320-257v44q17-11 36-19t40-8h204q34 0 57.5 23.5T681-160v40Z"
+            android:fillColor="@color/dock_seat_body_palette" />
+    </group>
+    <group
+        android:scaleX="0.93899"
+        android:scaleY="0.93899"
+        android:translateX="37.51133075"
+        android:translateY="23.44290825">
+        <path
+            android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z"
+            android:fillColor="@color/dock_seat_vent_md_sharp_palette" />
+    </group>
+    <group
+        android:scaleX="0.93899"
+        android:scaleY="0.93899"
+        android:rotation="120"
+        android:translateX="37.51133075"
+        android:translateY="23.44290825">
+        <path
+            android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z"
+            android:fillColor="@color/dock_seat_vent_md_sharp_palette" />
+    </group>
+    <group
+        android:scaleX="0.93899"
+        android:scaleY="0.93899"
+        android:rotation="-120"
+        android:translateX="37.51133075"
+        android:translateY="23.44290825">
+        <path
+            android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z"
+            android:fillColor="@color/dock_seat_vent_md_sharp_palette" />
+    </group>
+    <group
+        android:scaleX="0.93899"
+        android:scaleY="0.93899"
+        android:translateX="37.51133075"
+        android:translateY="23.44290825">
+        <path
+            android:pathData="M 2.2 0 A 2.2 2.2 0 1 1 -2.2 0 A 2.2 2.2 0 1 1 2.2 0 Z"
+            android:fillColor="@color/dock_seat_body_palette" />
+    </group>
+</vector>

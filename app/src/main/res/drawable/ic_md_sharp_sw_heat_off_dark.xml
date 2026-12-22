@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 基于 Google Material Symbols Sharp，按 Dock 的画布和状态配色调整。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:scaleX="0.055479733"
+        android:scaleY="0.055479733"
+        android:translateX="4.26291"
+        android:translateY="59.766984">
+        <path
+            android:pathData="M520 -163q109-14 186-91t91-186H640L520-290v127ZM163 -440q14 109 91 186t186 91v-127L320-440H163ZM163 -520h715q1 10 1.5 20t.5 20q0 83-31.5 156T763-197q-54 54-127 85.5T480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-135 79-239.5T360-862v86q-79 32-132.5 99.5T163-520Z"
+            android:fillColor="#FF111111" />
+        <path
+            android:pathData="M546 -578l-67-44 14-21q6-9 9-18.5t3-20.5q0-14-5.5-27T484-732q-21-21-32.5-48.5T440-838q0-23 6-44t19-40l14-20 67 44-14 21q-6 8-9 18t-3 21q0 14 5 27t15 23q21 21 32.5 48.5T584-682q0 23-6.5 44T559-598l-13 20Z"
+            android:fillColor="#FF88909C" />
+        <path
+            android:pathData="M713 -578l-66-44 13-21q6-9 9-18.5t3-20.5q0-14-5-27t-15-23q-21-21-32.5-48.5T608-838q0-23 6.5-44t18.5-40l13-20 67 44-14 21q-6 9-8.5 18.5T688-838q0 14 5 27t15 23q21 21 32.5 48.5T752-682q0 23-6.5 44T727-598l-14 20Z"
+            android:fillColor="#FF88909C" />
+        <path
+            android:pathData="M881 -578l-66-44 13-21q6-9 9-18.5t3-20.5q0-14-5-27t-15-23q-21-21-32.5-48.5T776-838q0-23 6.5-44t18.5-40l13-20 67 44-14 21q-6 9-8.5 18.5T856-838q0 14 5 27t15 23q21 21 32.5 48.5T920-682q0 23-6.5 44T895-598l-14 20Z"
+            android:fillColor="#FF88909C" />
+    </group>
+</vector>

@@ -85,6 +85,12 @@ internal object ConfigBackupFormat {
         { saved -> StatusBarItem.toJson(normalize(StatusBarItem.read(saved as String))) },
     )
 
+    private fun iconTheme(group: BackupGroup, name: String, key: String, title: String, default: String) = Field(
+        group, name, key, title, default,
+        { if (it == default) default else DockIconTheme.fromId(it as? String)?.id },
+        { DockIconTheme.fromId(it as? String)?.id ?: it },
+    )
+
     private val backgroundModes = setOf("solid", "transparent", "gradient", "blur")
     private val appearance = BackupGroup.APPEARANCE
     private val lyrics = BackupGroup.LYRICS
@@ -100,8 +106,7 @@ internal object ConfigBackupFormat {
         percent(appearance, "overlayGrayLevel", "overlay_gray_level", "叠层灰度", 50),
         percent(appearance, "overlayTransparency", "overlay_transparency", "叠层透明度", 50),
         scale("iconScale", "icon_scale", "图标缩放"),
-        Field(appearance, "dockIconTheme", Prefs.DOCK_ICON_THEME_KEY, "Dock 图标主题",
-            DockIconTheme.DEFAULT_SOLID.id, { DockIconTheme.fromId(it as? String)?.id }),
+        iconTheme(appearance, "dockIconTheme", Prefs.DOCK_ICON_THEME_KEY, "Dock 图标主题", DockIconTheme.DEFAULT_SOLID.id),
         scale("textScale", "text_scale", "文字缩放"),
         bool(appearance, "showSeparators", "show_separators", "显示分隔线", true),
         millis(interaction, "longPressDelayMs", "dock_long_press_delay_ms", "长按延迟", 350L,
@@ -118,10 +123,7 @@ internal object ConfigBackupFormat {
         bool(lyrics, "locked", "lyric_locked", "锁定歌词窗口", false),
         statusBarItems("buttonOrder", Prefs.STATUS_BAR_ORDER_KEY, "状态栏按钮顺序", StatusBarItem.Companion::order),
         statusBarItems("hiddenButtons", Prefs.STATUS_BAR_HIDDEN_KEY, "状态栏按钮显示", StatusBarItem.Companion::hidden),
-        Field(
-            BackupGroup.STATUS_BAR, "iconTheme", Prefs.STATUS_BAR_ICON_THEME_KEY, "状态栏图标主题",
-            FOLLOW_DOCK_THEME, { if (it == FOLLOW_DOCK_THEME) FOLLOW_DOCK_THEME else DockIconTheme.fromId(it as? String)?.id },
-        ),
+        iconTheme(BackupGroup.STATUS_BAR, "iconTheme", Prefs.STATUS_BAR_ICON_THEME_KEY, "状态栏图标主题", FOLLOW_DOCK_THEME),
         bool(
             BackupGroup.STATUS_BAR, "shadowEnabled", Prefs.STATUS_BAR_SHADOW_KEY, "状态栏阴影",
             Prefs.DEFAULT_STATUS_BAR_SHADOW_ENABLED,

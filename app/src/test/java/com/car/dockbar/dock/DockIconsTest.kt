@@ -82,17 +82,18 @@ class DockIconsTest {
         )
         solidIcons.forEach { solid ->
             val outline = DockIconTheme.DEFAULT_OUTLINE.drawable(solid)
-            val simple = DockIconTheme.DEFAULT_SIMPLE.drawable(solid)
+            val sharp = DockIconTheme.MD_SHARP.drawable(solid)
             assertNotEquals(solid, outline)
-            assertNotEquals(solid, simple)
-            assertNotEquals(outline, simple)
+            assertNotEquals(solid, sharp)
+            assertNotEquals(outline, sharp)
         }
         assertEquals(DockIconTheme.DEFAULT_SOLID, DockIconTheme.fromId("default_solid"))
         assertEquals(DockIconTheme.DEFAULT_OUTLINE, DockIconTheme.fromId("default_outline"))
-        assertEquals(DockIconTheme.DEFAULT_SIMPLE, DockIconTheme.fromId("default_simple"))
+        assertEquals(DockIconTheme.MD_SHARP, DockIconTheme.fromId("md_sharp"))
+        assertEquals(DockIconTheme.MD_SHARP, DockIconTheme.fromId("default_simple"))
         assertEquals(DockIconTheme.DEFAULT_SOLID, DockIconTheme.fromId("solid"))
         assertEquals(DockIconTheme.DEFAULT_OUTLINE, DockIconTheme.fromId("apple_outline"))
-        assertEquals(DockIconTheme.DEFAULT_SIMPLE, DockIconTheme.fromId("win10_sharp"))
+        assertEquals(DockIconTheme.MD_SHARP, DockIconTheme.fromId("win10_sharp"))
     }
 
     @Test
