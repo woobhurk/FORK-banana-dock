@@ -198,7 +198,7 @@ Banana Dock 是面向 Android 车机的悬浮 Dock 应用，`namespace` 和 `app
 - 主副驾设定温度按 A/C 状态显示；A/C 关闭时，读数及左右调温箭头以 50% 不透明度显示，触控不受影响。手动风量 0 档的图标与数字、关闭的座椅功能与方向盘加热图标均以 50% 显示。通风和加热运行时仅将未点亮的档位标记以 50% 绘制。
 - 空心主题的风量图标使用四片宽弯叶；锐利和圆润主题分别使用 Material Symbols 的轮廓和填充版风扇。主栏在风扇右侧显示自动风量标记和当前档位。
 - 锐利和圆润主题的外循环图标均直接对应 Google Material Symbols `car_fan_recirculate`。锐利和圆润主题分别采用用户提供的 Sharp（`FILL=0`、`wght=200`）和 Rounded（`FILL=1`、`wght=600`）官方路径，保留 24 × 24 viewBox、`opsz=24` 和 `GRAD=0`；内循环继续使用独立的 `car_fan_recirculate_2`。显示尺寸及内外循环状态配色由控件和现有外循环选择器决定。
-- 两套 Material 主题基于 [Google Material Symbols](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web) 的 24 px 矢量，分值均为 0；锐利（Sharp）字重 200、填充值 0，圆润（Rounded）字重 600、填充值 1。实际显示尺寸按各控件的图标画布决定。[来源与 Apache 2.0 许可证](../app/src/main/assets/licenses/material-symbols.txt)随 APK 分发。
+- 两套 Material 主题基于 [Google Material Symbols](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web) 的 24 px 矢量，均使用 `opsz=24`、`GRAD=0`；锐利（Sharp）使用 `wght=200`、`FILL=0`，圆润（Rounded）使用 `wght=600`、`FILL=1`。实际显示尺寸按各控件的图标画布决定。[来源与 Apache 2.0 许可证](../app/src/main/assets/licenses/material-symbols.txt)随 APK 分发。用于选型的其他字重和填充值见[设计参考资源](../README.md#开发参考资源)。
 - 「Dock 图标管理 → 交互与反馈 → 长按延迟」默认 350 ms，可按 50 ms 步进在 200–1000 ms 之间调整。主栏图标动作、图标编辑拖动、状态栏按钮排序、快捷应用弹窗与设置页中的槽位换位共用此延迟；调整后从下一次按下起生效，无需重启 Dock。原厂 Dock 和 Android 系统控件的长按、显示动画及弹窗收起计时不受影响。
 - 编辑时，长按后拖入预览添加、预览内拖动插入排序、拖出松手移除，取消拖动不保存。
 - 预览为离屏绘制，不把触摸转发给真实控件，因此编辑时不会写车控、播放媒体或启动应用。

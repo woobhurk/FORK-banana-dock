@@ -19,3 +19,5 @@ gradlew.bat text eol=crlf
 *.apk binary
 *.keystore binary
 *.jks binary
+
+resources/material-symbols-bundle.zip binary

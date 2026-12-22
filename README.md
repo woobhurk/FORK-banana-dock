@@ -13,6 +13,12 @@ Banana Dock 是运行在 Android 车机上的悬浮 Dock 应用，提供常用�
 - 设置页“隐藏 Dock 应用”采用纯黑名单：勾选表示该应用在前台时隐藏 Dock，取消勾选则保持默认显示。
 - 前台应用未命中黑名单，或尚未取得前台包名（例如无障碍检测未启用）时，Dock 保持显示。底部手势或弹窗可请求临时显示；计时结束后按当前前台黑名单决定是否收起。
 
+## 开发参考资源
+
+- `resources/apk/` 存放本机 APK 样本，`resources/log/` 存放导出的诊断日志，两者均由 Git 忽略。
+- [Material Symbols 设计图标包](resources/material-symbols-bundle.zip) 内含原始 `material-symbols-from-font.zip` 和[来源与 Apache 2.0 许可证](resources/material-symbols-LICENSE.txt)。取出原始 ZIP 后，将其解压到 `resources/`。原始 ZIP 和解压目录 `resources/material-symbols-from-font/` 均由 Git 忽略。此资源仅供设计参考，不参与 Android 构建或 APK 打包。
+- 原始 ZIP 内按 `materialsymbolsoutlined`（Outlined）、`materialsymbolsrounded`（Rounded）和 `materialsymbolssharp`（Sharp）分组。每种风格包含 100、200、300、400、500、600、700 七档 `wght` 和 `FILL=0`、`FILL=1`，共 14 种组合；`opsz=24`、`GRAD=0`，其他轴使用字体默认值。400 字重的目录为 `default`（未填充）和 `fill1`（填充），其他字重对应 `wghtNNN` 和 `wghtNNNfill1`。
+
 ## 项目构建
 
 构建需 JDK 17 或兼容版本，使用 `JAVA_HOME` 指定。Android SDK、NDK 和 Gradle 版本见[构建环境](docs/build-and-release.md#1-本地环境)。
