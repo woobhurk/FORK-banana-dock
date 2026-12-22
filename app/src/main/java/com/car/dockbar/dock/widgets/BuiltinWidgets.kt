@@ -412,11 +412,9 @@ private fun paintIcon(view: DockIconView, kind: BindKind, snapshot: DockSnapshot
                 view.contentDescription = if (snapshot.seatVent > 0) "主驾座椅通风 ${snapshot.seatVent} 档"
                     else "主驾座椅通风和加热关闭"
             }
-            view.setInactive(snapshot.seatHeat <= 0 && snapshot.seatVent <= 0)
         }
         BindKind.SEAT_HEAT -> {
             view.setIcon(levelIcon("seatHeat", snapshot.seatHeat, snapshot.darkIcons))
-            view.setInactive(snapshot.seatHeat <= 0)
         }
         BindKind.STEERING_HEAT -> {
             view.visibility = if (snapshot.steeringHeatVisible) View.VISIBLE else View.GONE

@@ -133,7 +133,8 @@ class SeatPopup(
         this.ventRow = ventRow
         // 主驾座椅通风
         btnVentDriver = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅通风关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅通风关闭", "0",
+            preserveIconColors = true, dimInactiveIcon = false,
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -147,7 +148,8 @@ class SeatPopup(
         }
         // 副驾座椅通风
         btnVentPassenger = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅通风关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅通风关闭", "0",
+            preserveIconColors = true, dimInactiveIcon = false,
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -175,7 +177,8 @@ class SeatPopup(
         }
         // 主驾座椅加热
         btnHeatDriver = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅加热关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "主驾座椅加热关闭", "0",
+            preserveIconColors = true, dimInactiveIcon = false,
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {
@@ -189,7 +192,8 @@ class SeatPopup(
         }
         // 副驾座椅加热
         btnHeatPassenger = DockPopupIconButton(
-            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅加热关闭", "0", preserveIconColors = true
+            ctx, SCALE, R.drawable.ic_default_solid_seat_off, "副驾座椅加热关闭", "0",
+            preserveIconColors = true, dimInactiveIcon = false,
         ).apply {
             minimumWidth = dp(96)
             setOnClickListener {

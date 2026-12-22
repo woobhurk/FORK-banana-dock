@@ -19,6 +19,7 @@ internal class DockPopupIconButton(
     private val preserveIconColors: Boolean = false,
     maxIconSizePx: Int? = null,
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
+    private val dimInactiveIcon: Boolean = true,
 ) : LinearLayout(context) {
     private val image = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -84,7 +85,7 @@ internal class DockPopupIconButton(
                 image.setColorFilter(tint)
                 appliedTint = tint
             }
-        } else {
+        } else if (dimInactiveIcon) {
             image.alpha = if (active == true) 1f else 0.82f
         }
         captionView?.let { if (it.currentTextColor != labelColor) it.setTextColor(labelColor) }

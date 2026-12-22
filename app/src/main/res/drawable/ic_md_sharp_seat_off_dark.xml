@@ -21,6 +21,6 @@
         android:translateY="31.73554">
         <path
             android:pathData="M240-460v-40h480v40H240Z"
-            android:fillColor="#FF88909C" />
+            android:fillColor="#8088909C" />
     </group>
 </vector>
