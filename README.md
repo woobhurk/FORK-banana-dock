@@ -16,7 +16,7 @@ Banana Dock 是运行在 Android 车机上的悬浮 Dock 应用，提供常用�
 ## 开发参考资源
 
 - `resources/apk/` 存放本机 APK 样本，`resources/log/` 存放导出的诊断日志，两者均由 Git 忽略。
-- Material Symbols 设计图标按风格下载：[Outlined](resources/material-symbols-from-font/materialsymbolsoutlined.zip)、[Rounded](resources/material-symbols-from-font/materialsymbolsrounded.zip)、[Sharp](resources/material-symbols-from-font/materialsymbolssharp.zip)。各 ZIP 可直接解压到 `resources/material-symbols-from-font/`，得到对应风格的 SVG 子目录。[来源与 Apache 2.0 许可证](resources/material-symbols-from-font/LICENSE)与 ZIP 同目录。本机原始总包和解压出的 SVG 子目录由 Git 忽略；这些图标仅供设计参考，不参与 Android 构建或 APK 打包。
+- Material Symbols 设计图标按风格下载：[Outlined](resources/material-symbols-from-font/outlined.zip)、[Rounded](resources/material-symbols-from-font/rounded.zip)、[Sharp](resources/material-symbols-from-font/sharp.zip)。将 ZIP 解压到 `resources/material-symbols-from-font/`；解压得到的 `outlined/`、`rounded/` 和 `sharp/` 子目录由 Git 忽略。[来源与 Apache 2.0 许可证](resources/material-symbols-from-font/LICENSE)与 ZIP 同目录。这些图标仅供设计参考，不参与 Android 构建或 APK 打包。
 - 每个风格包含 100、200、300、400、500、600、700 七档 `wght` 和 `FILL=0`、`FILL=1`，共 14 种组合；`opsz=24`、`GRAD=0`，其他轴使用字体默认值。400 字重的目录为 `default`（未填充）和 `fill1`（填充），其他字重对应 `wghtNNN` 和 `wghtNNNfill1`。
 
 ## 项目构建

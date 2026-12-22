@@ -5,7 +5,6 @@
 resources/apk/
 resources/log/
 resources/material-symbols-from-font/*/
-resources/material-symbols-from-font.zip
 build/
 app/build/
 local.properties
