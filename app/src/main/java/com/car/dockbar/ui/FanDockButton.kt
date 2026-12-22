@@ -7,7 +7,6 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockIconTheme
-import com.car.dockbar.dock.DockMetrics
 
 /** 风量组合的中间触控区；整组图形与角标一起缩放，不侵占两侧箭头。 */
 internal class FanDockButton(
@@ -30,9 +29,9 @@ internal class FanDockButton(
     }
     private val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 64f * DockMetrics.LEVEL_TEXT_SCALE
         typeface = AppFont.bold(context)
     }
+    private var numberBaseline = 0f
     private var shownLevel = "0"
     private var auto = false
 
@@ -50,10 +49,10 @@ internal class FanDockButton(
         isFocusable = false
     }
 
-    fun render(level: Int, auto: Boolean, darkIcons: Boolean): String {
+    fun render(level: Int, auto: Boolean, darkIcons: Boolean, powerOff: Boolean = false): String {
         val stopped = !auto && level <= 0
         shownLevel = if (auto && level !in 1..5) UNKNOWN_LEVEL else level.coerceIn(0, 9).toString()
-        val alpha = if (stopped) DOCK_INACTIVE_ALPHA else 255
+        val alpha = if (stopped || powerOff) DOCK_INACTIVE_ALPHA else 255
         if (this.auto != auto || fan.alpha != alpha) statusBarShadow?.clear()
         fan.alpha = alpha
         if (!statusBar) {
@@ -61,16 +60,18 @@ internal class FanDockButton(
             fan.setTint(foreground)
             number.color = foreground
             number.alpha = alpha
+            autoMark.alpha = alpha
         }
         this.auto = auto
         // 深浅底使用评审稿的两种蓝色，保持小字在两种背景上的对比度。
         autoMark.setTint(if (darkIcons) 0xFF125BA8.toInt() else 0xFF79B8FF.toInt())
-        contentDescription = when {
+        val readingDescription = when {
             stopped -> "风量关闭，0 档"
             auto && level !in 1..5 -> "自动风量，档位未知"
             auto -> "自动风量 ${shownLevel} 档"
             else -> "手动风量 ${shownLevel} 档"
         }
+        contentDescription = if (powerOff) "空调电源已关，$readingDescription" else readingDescription
         invalidate()
         return shownLevel
     }
@@ -80,6 +81,16 @@ internal class FanDockButton(
         if (shadow.enabled == enabled) return
         shadow.enabled = enabled
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val size = minOf(iconPx, w, h)
+        if (statusBar || size <= 0) return
+        val scale = size / 64f
+        number.textSize = DockLevelStyle.textSize(size) / scale
+        val baseline = DockLevelStyle.baseline(h, iconPx, number)
+        numberBaseline = (baseline - (h - size) / 2f) / scale
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -95,7 +106,7 @@ internal class FanDockButton(
         }
         canvas.scale(scale, scale)
         drawFan(canvas)
-        if (!statusBar) canvas.drawText(shownLevel, 55f, 55f, number)
+        if (!statusBar) canvas.drawText(shownLevel, 55f, numberBaseline, number)
         canvas.restoreToCount(saved)
     }
 

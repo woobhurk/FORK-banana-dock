@@ -157,6 +157,18 @@ class DockIconView @JvmOverloads constructor(
     }
 }
 
+internal object DockLevelStyle {
+    fun textSize(iconSize: Int) = minOf(iconSize, DockMetrics.FAN_COMBO_VALUE_PX) * DockMetrics.LEVEL_TEXT_SCALE
+
+    fun baseline(height: Int, iconPx: Int, paint: Paint): Int {
+        // 基线以栏高和共用图标尺寸为准，不随各槽位的实际宽度上移。
+        val size = minOf(iconPx, height)
+        val textSize = textSize(size)
+        val descent = paint.descent() / paint.textSize * textSize
+        return height - (height - size) / 2 - descent.roundToInt() + (textSize / 8f).roundToInt()
+    }
+}
+
 /** 音量按钮：喇叭沿用主栏图标尺寸，媒体档位显示在右下角。 */
 class VolumeDockButton(
     context: Context,
@@ -204,9 +216,7 @@ class VolumeDockButton(
         val height = sizeLimit(heightMeasureSpec)
         val iconSize = minOf(iconPx, width, height)
         icon.setIconSizePx(iconSize)
-        // 喇叭与右下角档位共用图标画布，各主题预留相同的读数空间。
-        icon.image.translationY = -iconSize / 8f
-        val textSize = minOf(iconSize, DockMetrics.FAN_COMBO_VALUE_PX) * DockMetrics.LEVEL_TEXT_SCALE
+        val textSize = DockLevelStyle.textSize(iconSize)
         if (level.textSize != textSize) level.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         val iconEndSpace = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
             (width - iconSize) / 2
@@ -217,9 +227,15 @@ class VolumeDockButton(
         (level.layoutParams as LayoutParams).apply {
             marginEnd = iconEndSpace + (iconSize / 8f).roundToInt().coerceAtLeast(1)
             resolveLayoutDirection(this@VolumeDockButton.layoutDirection)
-            bottomMargin = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) (height - iconSize) / 2 else 0
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (width == 0 || height == 0) return
+        val baseline = DockLevelStyle.baseline(height, iconPx, level.paint)
+        level.translationY = (baseline - level.top - level.baseline).toFloat()
     }
 
     private fun sizeLimit(spec: Int): Int =

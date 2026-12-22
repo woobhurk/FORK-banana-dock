@@ -24,6 +24,7 @@ import com.car.dockbar.R
 import com.car.dockbar.media.CabinVolume
 import com.car.dockbar.model.Builtin
 import com.car.dockbar.model.DockEntry
+import com.car.dockbar.ui.DOCK_INACTIVE_ALPHA
 import com.car.dockbar.ui.DockIconView
 import com.car.dockbar.ui.DockMusicView
 import com.car.dockbar.ui.DockValueView
@@ -129,20 +130,30 @@ private fun comboWidget(
         fixedWidthPx = fixedWidthPx, arrowPx = arrowPx, arrowHitPx = arrowHitPx,
     )
     override fun bind(mounted: MountedEntry, snapshot: DockSnapshot) {
-        when (val value = mounted.hits[HitTargets.VALUE]) {
-            is FanDockButton -> value.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
-            is StatusBarValueButton -> (value.icon as? FanDockButton)?.let { fan ->
+        val inactive = when (val value = mounted.hits[HitTargets.VALUE]) {
+            is FanDockButton -> {
+                value.render(
+                    snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons,
+                    powerOff = snapshot.powerState == PowerState.OFF,
+                )
+                value.contentAlpha == DOCK_INACTIVE_ALPHA
+            }
+            is StatusBarValueButton -> {
+                val fan = value.icon as? FanDockButton ?: return
                 val level = fan.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
                 value.setReading(level, fan.contentDescription, fan.contentAlpha)
+                return
             }
             is DockValueView -> {
                 val inactive = !snapshot.acOn
                 val temp = if (bindKind == BindKind.TEMP_DRIVER) snapshot.driverTempC else snapshot.passengerTempC
                 value.renderTemp(temp, inactive)
-                (mounted.hits[HitTargets.MINUS] as DockIconView).setInactive(inactive)
-                (mounted.hits[HitTargets.PLUS] as DockIconView).setInactive(inactive)
+                inactive
             }
+            else -> return
         }
+        (mounted.hits[HitTargets.MINUS] as DockIconView).setInactive(inactive)
+        (mounted.hits[HitTargets.PLUS] as DockIconView).setInactive(inactive)
     }
     override fun defaultGestures() = linkedMapOf(
         HitTargets.MINUS to tap(minus),
