@@ -20,4 +20,4 @@ gradlew.bat text eol=crlf
 *.keystore binary
 *.jks binary
 
-resources/material-symbols-bundle.zip binary
+resources/material-symbols-from-font/*.zip binary
