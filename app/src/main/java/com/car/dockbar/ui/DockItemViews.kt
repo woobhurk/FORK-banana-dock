@@ -204,7 +204,7 @@ class VolumeDockButton(
         val height = sizeLimit(heightMeasureSpec)
         val iconSize = minOf(iconPx, width, height)
         icon.setIconSizePx(iconSize)
-        // 喇叭与右下角档位共用一个图标画布，三套主题预留相同的读数空间。
+        // 喇叭与右下角档位共用图标画布，各主题预留相同的读数空间。
         icon.image.translationY = -iconSize / 8f
         val textSize = minOf(iconSize, DockMetrics.FAN_COMBO_VALUE_PX) * DockMetrics.LEVEL_TEXT_SCALE
         if (level.textSize != textSize) level.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)

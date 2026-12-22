@@ -3,6 +3,7 @@ package com.car.dockbar.dock
 import androidx.annotation.DrawableRes
 import com.car.dockbar.R
 
+
 enum class DockIconTheme(
     val id: String,
     val title: String,
@@ -10,7 +11,8 @@ enum class DockIconTheme(
 ) {
     DEFAULT_SOLID("default_solid", "默认：实心"),
     DEFAULT_OUTLINE("default_outline", "默认：空心", DefaultOutlineIcons.drawables),
-    MD_SHARP("md_sharp", "Material 风格：锐利", MaterialSharpIcons.drawables);
+    MD_SHARP("md_sharp", "Material 风格：锐利", MaterialSharpIcons.drawables),
+    MD_ROUNDED("md_rounded", "Material 风格：圆润", MaterialRoundedIcons.drawables);
 
     @DrawableRes
     fun drawable(@DrawableRes icon: Int): Int = icons?.get(icon) ?: icon
@@ -186,5 +188,87 @@ private object MaterialSharpIcons {
             R.drawable.ic_default_solid_popup_voice to R.drawable.ic_md_sharp_popup_voice,
             R.drawable.ic_default_solid_status_temperature_outdoor to R.drawable.ic_md_sharp_status_temperature_outdoor,
             R.drawable.ic_default_solid_status_temperature_cabin to R.drawable.ic_md_sharp_status_temperature_cabin,
+        )
+}
+
+private object MaterialRoundedIcons {
+    val drawables =
+        mapOf(
+            R.drawable.ic_default_solid_dock_home to R.drawable.ic_md_rounded_dock_home,
+            R.drawable.ic_default_solid_dock_apps to R.drawable.ic_md_rounded_dock_apps,
+            R.drawable.ic_default_solid_dock_car to R.drawable.ic_md_rounded_dock_car,
+            R.drawable.ic_default_solid_dock_fan to R.drawable.ic_md_rounded_dock_fan,
+            R.drawable.ic_default_solid_dock_fan_auto_mark to R.drawable.ic_md_sharp_dock_fan_auto_mark,
+            R.drawable.ic_default_solid_volume to R.drawable.ic_md_rounded_volume,
+            R.drawable.ic_default_solid_music_note to R.drawable.ic_md_rounded_music_note,
+            R.drawable.ic_default_solid_dock_lyrics to R.drawable.ic_md_rounded_dock_lyrics,
+            R.drawable.ic_default_solid_dock_lyrics_dark to R.drawable.ic_md_rounded_dock_lyrics_dark,
+            R.drawable.ic_default_solid_dock_lyrics_off to R.drawable.ic_md_rounded_dock_lyrics_off,
+            R.drawable.ic_default_solid_dock_lyrics_off_dark to R.drawable.ic_md_rounded_dock_lyrics_off_dark,
+            R.drawable.ic_default_solid_play to R.drawable.ic_md_rounded_play,
+            R.drawable.ic_default_solid_pause to R.drawable.ic_md_rounded_pause,
+            R.drawable.ic_default_solid_next to R.drawable.ic_md_rounded_next,
+            R.drawable.ic_default_solid_chevron_left to R.drawable.ic_md_rounded_chevron_left,
+            R.drawable.ic_default_solid_chevron_right to R.drawable.ic_md_rounded_chevron_right,
+            R.drawable.ic_default_solid_ac_cycle_inner to R.drawable.ic_md_rounded_ac_cycle_inner,
+            R.drawable.ic_default_solid_ac_cycle_outer to R.drawable.ic_md_rounded_ac_cycle_outer,
+            R.drawable.ic_default_solid_blowing_off to R.drawable.ic_md_rounded_blowing_off,
+            R.drawable.ic_default_solid_blowing_off_dark to R.drawable.ic_md_rounded_blowing_off_dark,
+            R.drawable.ic_default_solid_blowing_stopped to R.drawable.ic_md_rounded_blowing_stopped,
+            R.drawable.ic_default_solid_blowing_stopped_dark to R.drawable.ic_md_rounded_blowing_stopped_dark,
+            R.drawable.ic_default_solid_blowing_face to R.drawable.ic_md_rounded_blowing_face,
+            R.drawable.ic_default_solid_blowing_face_dark to R.drawable.ic_md_rounded_blowing_face_dark,
+            R.drawable.ic_default_solid_blowing_foot to R.drawable.ic_md_rounded_blowing_foot,
+            R.drawable.ic_default_solid_blowing_foot_dark to R.drawable.ic_md_rounded_blowing_foot_dark,
+            R.drawable.ic_default_solid_blowing_window to R.drawable.ic_md_rounded_blowing_window,
+            R.drawable.ic_default_solid_blowing_window_dark to R.drawable.ic_md_rounded_blowing_window_dark,
+            R.drawable.ic_default_solid_blowing_facefoot to R.drawable.ic_md_rounded_blowing_facefoot,
+            R.drawable.ic_default_solid_blowing_facefoot_dark to R.drawable.ic_md_rounded_blowing_facefoot_dark,
+            R.drawable.ic_default_solid_blowing_face_and_window to R.drawable.ic_md_rounded_blowing_face_and_window,
+            R.drawable.ic_default_solid_blowing_face_and_window_dark to R.drawable.ic_md_rounded_blowing_face_and_window_dark,
+            R.drawable.ic_default_solid_blowing_foot_and_window to R.drawable.ic_md_rounded_blowing_foot_and_window,
+            R.drawable.ic_default_solid_blowing_foot_and_window_dark to R.drawable.ic_md_rounded_blowing_foot_and_window_dark,
+            R.drawable.ic_default_solid_blowing_all to R.drawable.ic_md_rounded_blowing_all,
+            R.drawable.ic_default_solid_blowing_all_dark to R.drawable.ic_md_rounded_blowing_all_dark,
+            R.drawable.ic_default_solid_defrost to R.drawable.ic_md_rounded_defrost,
+            R.drawable.ic_default_solid_defrost_dark to R.drawable.ic_md_rounded_defrost_dark,
+            R.drawable.ic_default_solid_defrost_off to R.drawable.ic_md_rounded_defrost_off,
+            R.drawable.ic_default_solid_defrost_off_dark to R.drawable.ic_md_rounded_defrost_off_dark,
+            R.drawable.ic_default_solid_rear_defrost to R.drawable.ic_md_rounded_rear_defrost,
+            R.drawable.ic_default_solid_rear_defrost_dark to R.drawable.ic_md_rounded_rear_defrost_dark,
+            R.drawable.ic_default_solid_rear_defrost_off to R.drawable.ic_md_rounded_rear_defrost_off,
+            R.drawable.ic_default_solid_rear_defrost_off_dark to R.drawable.ic_md_rounded_rear_defrost_off_dark,
+            R.drawable.ic_default_solid_seat_open to R.drawable.ic_md_rounded_seat_open,
+            R.drawable.ic_default_solid_seat_off to R.drawable.ic_md_rounded_seat_off,
+            R.drawable.ic_default_solid_seat_off_dark to R.drawable.ic_md_rounded_seat_off_dark,
+            R.drawable.ic_default_solid_seat_feng_01 to R.drawable.ic_md_rounded_seat_feng_01,
+            R.drawable.ic_default_solid_seat_feng_01_dark to R.drawable.ic_md_rounded_seat_feng_01_dark,
+            R.drawable.ic_default_solid_seat_feng_02 to R.drawable.ic_md_rounded_seat_feng_02,
+            R.drawable.ic_default_solid_seat_feng_02_dark to R.drawable.ic_md_rounded_seat_feng_02_dark,
+            R.drawable.ic_default_solid_seat_feng_03 to R.drawable.ic_md_rounded_seat_feng_03,
+            R.drawable.ic_default_solid_seat_feng_03_dark to R.drawable.ic_md_rounded_seat_feng_03_dark,
+            R.drawable.ic_default_solid_seat_hot_01 to R.drawable.ic_md_rounded_seat_hot_01,
+            R.drawable.ic_default_solid_seat_hot_01_dark to R.drawable.ic_md_rounded_seat_hot_01_dark,
+            R.drawable.ic_default_solid_seat_hot_02 to R.drawable.ic_md_rounded_seat_hot_02,
+            R.drawable.ic_default_solid_seat_hot_02_dark to R.drawable.ic_md_rounded_seat_hot_02_dark,
+            R.drawable.ic_default_solid_seat_hot_03 to R.drawable.ic_md_rounded_seat_hot_03,
+            R.drawable.ic_default_solid_seat_hot_03_dark to R.drawable.ic_md_rounded_seat_hot_03_dark,
+            R.drawable.ic_default_solid_sw_heat_off to R.drawable.ic_md_rounded_sw_heat_off,
+            R.drawable.ic_default_solid_sw_heat_off_dark to R.drawable.ic_md_rounded_sw_heat_off_dark,
+            R.drawable.ic_default_solid_sw_heat_01 to R.drawable.ic_md_rounded_sw_heat_01,
+            R.drawable.ic_default_solid_sw_heat_01_dark to R.drawable.ic_md_rounded_sw_heat_01_dark,
+            R.drawable.ic_default_solid_sw_heat_02 to R.drawable.ic_md_rounded_sw_heat_02,
+            R.drawable.ic_default_solid_sw_heat_02_dark to R.drawable.ic_md_rounded_sw_heat_02_dark,
+            R.drawable.ic_default_solid_sw_heat_03 to R.drawable.ic_md_rounded_sw_heat_03,
+            R.drawable.ic_default_solid_sw_heat_03_dark to R.drawable.ic_md_rounded_sw_heat_03_dark,
+            R.drawable.ic_default_solid_popup_cool to R.drawable.ic_md_rounded_popup_cool,
+            R.drawable.ic_default_solid_popup_heat to R.drawable.ic_md_rounded_popup_heat,
+            R.drawable.ic_default_solid_popup_sync to R.drawable.ic_md_rounded_popup_sync,
+            R.drawable.ic_default_solid_popup_media to R.drawable.ic_md_rounded_popup_media,
+            R.drawable.ic_default_solid_popup_navigation to R.drawable.ic_md_rounded_popup_navigation,
+            R.drawable.ic_default_solid_popup_phone to R.drawable.ic_md_rounded_popup_phone,
+            R.drawable.ic_default_solid_popup_voice to R.drawable.ic_md_rounded_popup_voice,
+            R.drawable.ic_default_solid_status_temperature_outdoor to R.drawable.ic_md_rounded_status_temperature_outdoor,
+            R.drawable.ic_default_solid_status_temperature_cabin to R.drawable.ic_md_rounded_status_temperature_cabin,
         )
 }

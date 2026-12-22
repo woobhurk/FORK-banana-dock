@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 基于 Google Material Symbols Rounded（FILL 1 / wght 600），按 Dock 的布局和状态着色。 -->
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:scaleX="0.098642"
+        android:scaleY="0.098642"
+        android:translateX="-15.013"
+        android:translateY="79.34832">
+        <path
+            android:pathData="M669.61-257.39v-445.22q0-22.09 15.46-37.54 15.45-15.46 37.54-15.46t37.54 15.46q15.46 15.45 15.46 37.54v445.22q0 22.09-15.46 37.54-15.45 15.46-37.54 15.46t-37.54-15.46q-15.46-15.45-15.46-37.54ZM184.39-303.7v-352.6q0-23.66 15.96-38.33 15.95-14.68 37.04-14.68 7.26 0 14.96 1.85 7.69 1.85 14.39 6.42l264.96 177.3q11.82 7.7 17.74 19.3 5.91 11.61 5.91 24.44 0 12.83-5.91 24.44-5.92 11.6-17.74 19.3l-264.96 177.3q-6.7 4.57-14.39 6.42-7.7 1.85-14.96 1.85-21.09 0-37.04-14.68-15.96-14.67-15.96-38.33Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>
