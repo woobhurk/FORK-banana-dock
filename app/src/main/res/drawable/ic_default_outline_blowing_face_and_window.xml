@@ -41,7 +41,7 @@
             android:strokeLineJoin="round" />
         <path
             android:pathData="M8.5 42.5 Q14.8 43.2 21.5 50.2 M15.2 50.6 L21.8 50.8 L21.6 44.2"
-            android:strokeColor="#6E737D"
+            android:strokeColor="#806E737D"
             android:strokeWidth="3.4"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />

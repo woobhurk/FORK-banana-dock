@@ -36,6 +36,8 @@ internal class FanDockButton(
     private var shownLevel = "0"
     private var auto = false
 
+    val contentAlpha: Int get() = fan.alpha
+
     var pressScale = 1f
         set(value) {
             field = value
@@ -51,18 +53,18 @@ internal class FanDockButton(
     fun render(level: Int, auto: Boolean, darkIcons: Boolean): String {
         val stopped = !auto && level <= 0
         shownLevel = if (auto && level !in 1..5) UNKNOWN_LEVEL else level.coerceIn(0, 9).toString()
-        val foreground = DockBarPalette.foreground(darkIcons)
-        if (statusBar) {
-            val alpha = if (stopped) 153 else 255
-            if (this.auto != auto || fan.alpha != alpha) statusBarShadow?.clear()
-            fan.alpha = alpha
-        } else {
-            fan.setTint(if (stopped) DockBarPalette.offColor(darkIcons) else foreground)
+        val alpha = if (stopped) DOCK_INACTIVE_ALPHA else 255
+        if (this.auto != auto || fan.alpha != alpha) statusBarShadow?.clear()
+        fan.alpha = alpha
+        if (!statusBar) {
+            val foreground = DockBarPalette.foreground(darkIcons)
+            fan.setTint(foreground)
+            number.color = foreground
+            number.alpha = alpha
         }
         this.auto = auto
         // 深浅底使用评审稿的两种蓝色，保持小字在两种背景上的对比度。
         autoMark.setTint(if (darkIcons) 0xFF125BA8.toInt() else 0xFF79B8FF.toInt())
-        number.color = foreground
         contentDescription = when {
             stopped -> "风量关闭，0 档"
             auto && level !in 1..5 -> "自动风量，档位未知"

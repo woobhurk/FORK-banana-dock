@@ -28,7 +28,7 @@
             <group
                 android:rotation="120">
                 <path
-                    android:fillColor="#FF7E8997"
+                    android:fillColor="#807E8997"
                     android:pathData="M-2.4 -4.7 C-6.7 -10 -0.2 -15.3 6 -12.4 C10.6 -10.1 7.9 -7 5 -5.5 Q3.4 -4.6 2.6 -3.8 Q0.3 -2.9 -2.4 -4.7 Z" />
             </group>
             <path

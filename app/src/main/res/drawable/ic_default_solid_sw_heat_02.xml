@@ -30,7 +30,7 @@
             android:strokeLineJoin="round"
             android:pathData="M32 16.7 c-1.9 -2 -1.9 -3.2 0 -5.1 s1.9 -3.1 0 -5.1" />
         <path
-            android:strokeColor="#FF586476"
+            android:strokeColor="#80586476"
             android:strokeWidth="3.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"

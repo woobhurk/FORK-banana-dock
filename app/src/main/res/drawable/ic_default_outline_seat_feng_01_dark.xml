@@ -28,12 +28,12 @@
             <group android:rotation="120">
                 <path
                     android:pathData="M -1.0 -3.4 C -3.2 -8.2 -4.8 -12.2 -2.2 -13.6 C 1.0 -15.2 6.0 -12.6 5.6 -8.4 C 5.2 -4.8 2.2 -3.6 1.0 -2.6 C 0.2 -1.9 -0.5 -2.3 -1.0 -3.4 Z"
-                    android:fillColor="#88909C" />
+                    android:fillColor="#8088909C" />
             </group>
             <group android:rotation="240">
                 <path
                     android:pathData="M -1.0 -3.4 C -3.2 -8.2 -4.8 -12.2 -2.2 -13.6 C 1.0 -15.2 6.0 -12.6 5.6 -8.4 C 5.2 -4.8 2.2 -3.6 1.0 -2.6 C 0.2 -1.9 -0.5 -2.3 -1.0 -3.4 Z"
-                    android:fillColor="#88909C" />
+                    android:fillColor="#8088909C" />
             </group>
             <path
                 android:pathData="M1.9 0 A1.9 1.9 0 1 1 -1.9 0 A1.9 1.9 0 1 1 1.9 0 Z"

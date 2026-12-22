@@ -95,7 +95,6 @@ private fun iconWidget(
     bindKind: BindKind = BindKind.NONE,
     lockSpan: Boolean = false,
     preserveColors: Boolean = false,
-    inactiveAlpha: Float = 1f,
 ): DockWidget = object : DockWidget {
     override val spec = spec(
         builtin, iconFor(builtin.action), bindKind, lockSpan,
@@ -107,7 +106,7 @@ private fun iconWidget(
     override fun defaultGestures() = gestures
     override fun create(ctx: Context, entry: DockEntry, iconPx: Int, iconTheme: DockIconTheme, compact: Boolean): MountedEntry {
         val view = DockIconView(
-            ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, inactiveAlpha, iconTheme,
+            ctx, spec.catalogIcon, iconPx.coerceAtLeast(1), spec.preserveColors, iconTheme,
             statusBarColors = compact && (bindKind == BindKind.VENT || bindKind == BindKind.AIR || bindKind == BindKind.RECIRC),
         )
         return mounted(this, entry, view, linkedMapOf(HitTargets.ROOT to view), null)
@@ -134,9 +133,15 @@ private fun comboWidget(
             is FanDockButton -> value.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
             is StatusBarValueButton -> (value.icon as? FanDockButton)?.let { fan ->
                 val level = fan.render(snapshot.fanLevel, snapshot.fanAuto, snapshot.darkIcons)
-                value.setReading(level, fan.contentDescription)
+                value.setReading(level, fan.contentDescription, fan.contentAlpha)
             }
-            is DockValueView -> paintValue(value, spec.bindKind, snapshot)
+            is DockValueView -> {
+                val inactive = !snapshot.acOn
+                val temp = if (bindKind == BindKind.TEMP_DRIVER) snapshot.driverTempC else snapshot.passengerTempC
+                value.renderTemp(temp, inactive)
+                (mounted.hits[HitTargets.MINUS] as DockIconView).setInactive(inactive)
+                (mounted.hits[HitTargets.PLUS] as DockIconView).setInactive(inactive)
+            }
         }
     }
     override fun defaultGestures() = linkedMapOf(
@@ -350,7 +355,7 @@ internal object BuiltinWidgets {
         iconWidget(Builtin.SEAT, root(tap(DockAction.ShowPopup("seat")))),
         iconWidget(Builtin.DEFROST_FRONT, root(tap(DockAction.ToggleDefrostFront)), BindKind.DEFROST_FRONT, preserveColors = true),
         iconWidget(Builtin.DEFROST_REAR, root(tap(DockAction.ToggleDefrostRear)), BindKind.DEFROST_REAR, preserveColors = true),
-        iconWidget(Builtin.STEERING_HEAT, root(tapLong(DockAction.LevelBump("steeringHeat", "down"), DockAction.LevelBump("steeringHeat", "up"))), BindKind.STEERING_HEAT, preserveColors = true, inactiveAlpha = 0.72f),
+        iconWidget(Builtin.STEERING_HEAT, root(tapLong(DockAction.LevelBump("steeringHeat", "down"), DockAction.LevelBump("steeringHeat", "up"))), BindKind.STEERING_HEAT, preserveColors = true),
     )
 }
 
@@ -367,15 +372,25 @@ private fun paintIcon(view: DockIconView, kind: BindKind, snapshot: DockSnapshot
             val power = snapshot.powerState
             val stopped = power == PowerState.OFF
             view.setIcon(airDirectionDisplayIcon(snapshot.airDirection, stopped, snapshot.darkIcons))
+            view.setInactive(stopped)
             view.contentDescription = when (power) {
                 PowerState.ON -> "空调电源已开，短按关闭，长按调风向"
                 PowerState.OFF -> "空调电源已关，短按开启，长按调风向"
                 PowerState.UNKNOWN -> "空调电源状态未知，短按不猜状态，长按调风向"
             }
         }
-        BindKind.DEFROST_FRONT -> view.setIcon(defrostFrontIcon(snapshot.defrostFront, snapshot.darkIcons))
-        BindKind.DEFROST_REAR -> view.setIcon(defrostRearIcon(snapshot.defrostRear, snapshot.darkIcons))
-        BindKind.LYRIC -> view.setIcon(lyricIcon(snapshot.lyricOn, snapshot.darkIcons))
+        BindKind.DEFROST_FRONT -> {
+            view.setIcon(defrostFrontIcon(snapshot.defrostFront, snapshot.darkIcons))
+            view.setInactive(!snapshot.defrostFront)
+        }
+        BindKind.DEFROST_REAR -> {
+            view.setIcon(defrostRearIcon(snapshot.defrostRear, snapshot.darkIcons))
+            view.setInactive(!snapshot.defrostRear)
+        }
+        BindKind.LYRIC -> {
+            view.setIcon(lyricIcon(snapshot.lyricOn, snapshot.darkIcons))
+            view.setInactive(!snapshot.lyricOn)
+        }
         BindKind.VENT -> {
             view.visibility = if (snapshot.driverVentVisible) View.VISIBLE else View.GONE
             if (snapshot.seatHeat > 0) {
@@ -386,24 +401,17 @@ private fun paintIcon(view: DockIconView, kind: BindKind, snapshot: DockSnapshot
                 view.contentDescription = if (snapshot.seatVent > 0) "主驾座椅通风 ${snapshot.seatVent} 档"
                     else "主驾座椅通风和加热关闭"
             }
+            view.setInactive(snapshot.seatHeat <= 0 && snapshot.seatVent <= 0)
         }
         BindKind.SEAT_HEAT -> {
             view.setIcon(levelIcon("seatHeat", snapshot.seatHeat, snapshot.darkIcons))
+            view.setInactive(snapshot.seatHeat <= 0)
         }
         BindKind.STEERING_HEAT -> {
             view.visibility = if (snapshot.steeringHeatVisible) View.VISIBLE else View.GONE
             view.setIcon(levelIcon("steeringHeat", snapshot.steeringHeat, snapshot.darkIcons))
-            view.setActive(snapshot.steeringHeat > 0)
+            view.setInactive(snapshot.steeringHeat <= 0)
         }
-        else -> Unit
-    }
-}
-
-private fun paintValue(view: DockValueView, kind: BindKind, snapshot: DockSnapshot) {
-    when (kind) {
-        BindKind.TEMP_DRIVER -> view.renderTemp(snapshot.driverTempC, muted = !snapshot.acOn)
-        BindKind.TEMP_PASSENGER -> view.renderTemp(snapshot.passengerTempC, muted = !snapshot.acOn)
-        BindKind.FAN -> view.renderFan(snapshot.fanLevel, snapshot.fanAuto)
         else -> Unit
     }
 }

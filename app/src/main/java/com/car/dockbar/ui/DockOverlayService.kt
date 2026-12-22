@@ -703,7 +703,7 @@ class DockOverlayService : Service() {
             )
             mountedEntries += mounted
         }
-        layout.applyPalette(DockBarPalette(darkIcons = !darkText, accent = Prefs.accentColor(this)))
+        layout.applyPalette(DockBarPalette(darkIcons = !darkText))
         Logx.d("Dock 条目数：${entries.size}（含自定义应用）")
     }
 
@@ -1257,7 +1257,7 @@ class DockOverlayService : Service() {
     private fun setPalette(darkText: Boolean) {
         if (darkText == this.darkText) return
         this.darkText = darkText
-        root?.applyPalette(DockBarPalette(darkIcons = !darkText, accent = Prefs.accentColor(this)))
+        root?.applyPalette(DockBarPalette(darkIcons = !darkText))
         // 真实车控数据可能带来异常值，渲染层必须兜底，绝不能让前台服务闪退
         runCatching { bindVehicle() }
         runCatching { bindMedia(MediaBridge.info) }

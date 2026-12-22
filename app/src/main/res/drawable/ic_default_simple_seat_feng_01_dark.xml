@@ -18,10 +18,10 @@
         <group android:translateX="43.2" android:translateY="21.4">
             <path android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z" android:fillColor="#FF0078D7" />
             <group android:rotation="120">
-                <path android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z" android:fillColor="#FF88909C" />
+                <path android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z" android:fillColor="#8088909C" />
             </group>
             <group android:rotation="240">
-                <path android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z" android:fillColor="#FF88909C" />
+                <path android:pathData="M -1.8 -3.4 C -6.8 -10.0 -3.2 -16.8 5.2 -16.2 C 9.8 -15.8 10.6 -11.4 6.8 -8.2 C 4.2 -6.0 2.6 -4.5 1.8 -3.2 Z" android:fillColor="#8088909C" />
             </group>
             <path android:pathData="M 2.2 0 A 2.2 2.2 0 1 1 -2.2 0 A 2.2 2.2 0 1 1 2.2 0 Z" android:fillColor="#FF111111" />
         </group>

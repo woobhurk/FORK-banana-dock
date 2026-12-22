@@ -100,9 +100,10 @@ internal class StatusBarValueButton(
         invalidate()
     }
 
-    fun setReading(text: String, description: CharSequence?) {
-        if (reading != text) {
+    fun setReading(text: String, description: CharSequence?, alpha: Int = 255) {
+        if (reading != text || textPaint.alpha != alpha) {
             reading = text
+            textPaint.alpha = alpha
             invalidate()
         }
         if (contentDescription != description) contentDescription = description

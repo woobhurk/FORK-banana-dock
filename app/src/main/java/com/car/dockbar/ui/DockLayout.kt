@@ -16,16 +16,14 @@ import com.car.dockbar.util.Prefs
 import kotlin.math.roundToInt
 
 /** 主栏前景色按容器分配；离屏预览反色不会更改运行中 Dock 的颜色。 */
-internal class DockBarPalette(val darkIcons: Boolean, val accent: Int) {
+internal class DockBarPalette(val darkIcons: Boolean) {
     val text = foreground(darkIcons)
     val secondary = ColorUtils.setAlphaComponent(text, 0xB3)
-    val off = offColor(darkIcons)
     val separator = ColorUtils.setAlphaComponent(text, 0x33)
 
     companion object {
-        val DEFAULT = DockBarPalette(false, 0xFF4EA1FF.toInt())
+        val DEFAULT = DockBarPalette(false)
         fun foreground(darkIcons: Boolean) = if (darkIcons) Color.BLACK else Color.WHITE
-        fun offColor(darkIcons: Boolean) = ColorUtils.setAlphaComponent(foreground(darkIcons), 0x99)
     }
 }
 
@@ -251,7 +249,7 @@ class DockLayout @JvmOverloads constructor(
         val overlay = (background as? GrayOverlayDrawable)?.compositingColor ?: middleGradient ?: bgColor
         val color = ColorUtils.compositeColors(overlay, backdrop)
         val brightness = 0.2126f * Color.red(color) + 0.7152f * Color.green(color) + 0.0722f * Color.blue(color)
-        return DockBarPalette(brightness > 127.5f, Prefs.accentColor(context))
+        return DockBarPalette(brightness > 127.5f)
     }
 
     /**

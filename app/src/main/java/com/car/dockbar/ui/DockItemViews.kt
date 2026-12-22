@@ -21,6 +21,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withScale
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockIconTheme
@@ -28,17 +29,18 @@ import com.car.dockbar.dock.DockMetrics
 import com.car.dockbar.util.Prefs
 import kotlin.math.roundToInt
 
-/** 通用图标按钮：一个居中的 ImageView，带点击水波纹和激活态着色 */
+internal const val DOCK_INACTIVE_ALPHA = 0x80
+
+/** 通用图标按钮：图标使用主题配色，点击水波纹不受图标透明度影响。 */
 class DockIconView @JvmOverloads constructor(
     context: Context,
     @DrawableRes iconRes: Int = 0,
     private val iconPx: Int = 26,
     /**
      * true = 保留矢量图自带的颜色（如座椅通风里的蓝色档位标识）；
-     * false = 整体染成前景色 / 强调色。
+     * false = 整体染成前景色。
      */
     private val preserveColors: Boolean = false,
-    private val inactiveAlpha: Float = 1f,
     private val iconTheme: DockIconTheme = Prefs.dockIconTheme(context),
     private val statusBarColors: Boolean = false,
 ) : FrameLayout(context) {
@@ -46,7 +48,6 @@ class DockIconView @JvmOverloads constructor(
     private var palette = DockBarPalette.DEFAULT
 
     val image = ImageView(context)
-    private var active = false
     private var statusBarIconRes = 0
     private val statusBarShadow = if (statusBarColors) StatusBarShadow.Icon(context) else null
     /** true 表示使用外部 Drawable 自绘图标并保留其颜色。 */
@@ -130,12 +131,17 @@ class DockIconView @JvmOverloads constructor(
         super.dispatchDraw(canvas)
     }
 
-    fun setActive(a: Boolean) {
-        active = a
-        applyTint()
+    internal fun setInactive(inactive: Boolean) {
+        val alpha = if (inactive) DOCK_INACTIVE_ALPHA else 255
+        if (image.imageAlpha == alpha) return
+        image.imageAlpha = alpha
+        statusBarShadow?.let {
+            it.clear()
+            invalidate()
+        }
     }
 
-    /** 反色切换后重新上色（非自绘图标按当前前景色 / 强调色重新着色） */
+    /** 反色切换后刷新图标前景色。 */
     internal fun applyPalette(palette: DockBarPalette) {
         this.palette = palette
         applyTint()
@@ -143,11 +149,10 @@ class DockIconView @JvmOverloads constructor(
 
     private fun applyTint() {
         if (custom) return
-        image.alpha = if (active) 1f else inactiveAlpha
         if (preserveColors || statusBarColors) {
             image.clearColorFilter()
         } else {
-            image.setColorFilter(if (active) palette.accent else palette.text)
+            image.setColorFilter(palette.text)
         }
     }
 }
@@ -236,13 +241,7 @@ class VolumeDockButton(
 
 internal fun mediaVolumeDescription(level: Int) = "媒体音量 $level，点击打开音量面板"
 
-/**
- * Dock 上的数值显示：大号主值 + 可选小号副值 + 可选小号单位。
- *
- * 温度：22 .5 °
- * 风速：3 档   /   自动：3 A（A 用强调色）
- * 没数据时显示 "--"
- */
+/** Dock 温度显示：主值、下标小数及度数单位；无数据时显示占位符。 */
 class DockValueView @JvmOverloads constructor(
     context: Context,
     private val mainPx: Float = 25f,
@@ -255,9 +254,7 @@ class DockValueView @JvmOverloads constructor(
     private val tvUnit = TextView(context)
     private var palette = DockBarPalette.DEFAULT
 
-    /** 上次渲染的灰显 / 强调色状态，换色时按它重刷颜色 */
-    private var lastMuted = false
-    private var lastUnitAccent = false
+    private var inactive = false
 
     internal var pressScale = 1f
         set(value) {
@@ -284,9 +281,7 @@ class DockValueView @JvmOverloads constructor(
         // 副值下沉成下标，单位符号略微上浮
         tvSub.setPadding(0, (mainPx * 0.30f).toInt(), 0, 0)
         tvUnit.setPadding(1, (mainPx * 0.06f).toInt(), 0, 0)
-        tvUnit.alpha = 0.85f
-
-        renderEmpty()
+        render("--", null, null, inactive = false)
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -294,35 +289,21 @@ class DockValueView @JvmOverloads constructor(
         else canvas.withScale(pressScale, pressScale, width / 2f, height / 2f) { super.dispatchDraw(this) }
     }
 
-    fun render(main: String, sub: String?, unit: String?, unitAccent: Boolean = false, muted: Boolean = false) {
-        lastMuted = muted
-        lastUnitAccent = unitAccent
+    private fun render(main: String, sub: String?, unit: String?, inactive: Boolean) {
+        this.inactive = inactive
         tvMain.text = main
         setPart(tvSub, sub)
         setPart(tvUnit, unit)
         refreshColors()
     }
 
-    /** 反色切换后按当前内容重刷文字颜色，不改内容 */
+    /** 数字、小数和单位以相同的透明度表示未激活。 */
     private fun refreshColors() {
-        val mutedColor = if (lastMuted) palette.off else palette.text
-        val mutedAlpha = if (lastMuted) 0.45f else 1f
-        tvMain.setTextColor(mutedColor)
-        tvMain.alpha = mutedAlpha
-        tvSub.setTextColor(mutedColor)
-        tvSub.alpha = mutedAlpha
-        tvUnit.setTextColor(
-            when {
-                lastMuted -> palette.off
-                lastUnitAccent -> palette.accent
-                else -> palette.text
-            }
-        )
-        tvUnit.alpha = when {
-            lastMuted -> 0.45f
-            lastUnitAccent -> 1f
-            else -> 0.85f
-        }
+        val textColor = if (inactive) ColorUtils.setAlphaComponent(palette.text, DOCK_INACTIVE_ALPHA) else palette.text
+        tvMain.setTextColor(textColor)
+        tvSub.setTextColor(textColor)
+        tvUnit.setTextColor(textColor)
+        tvUnit.alpha = if (inactive) 1f else 0.85f
     }
 
     internal fun applyPalette(palette: DockBarPalette) {
@@ -338,54 +319,22 @@ class DockValueView @JvmOverloads constructor(
         }
     }
 
-    fun renderEmpty() {
-        tvMain.text = "--"
-        tvSub.visibility = View.GONE
-        tvUnit.visibility = View.GONE
-    }
-
-    /** 温度：22.5°；达到极值显示 HI/LO；空调关闭时保留温度并整体灰显 */
-    fun renderTemp(temp: Float?, muted: Boolean = false) {
+    fun renderTemp(temp: Float?, inactive: Boolean) {
         if (temp == null) {
-            // 没有可恢复的历史温度时用未知占位符，不把「无数据」误显示成空调 OFF。
-            render("--", null, null, muted = true)
+            render("--", null, null, inactive)
             return
         }
-        val max = Prefs.tempMaxC(context)
-        val min = Prefs.tempMinC(context)
-        if (temp >= max) {
-            render("HI", null, null, unitAccent = !muted, muted = muted)
+        if (temp >= Prefs.tempMaxC(context)) {
+            render("HI", null, null, inactive)
             return
         }
-        if (temp <= min) {
-            render("LO", null, null, unitAccent = !muted, muted = muted)
+        if (temp <= Prefs.tempMinC(context)) {
+            render("LO", null, null, inactive)
             return
         }
         val whole = kotlin.math.floor(temp).toInt()
         val frac = Math.round((temp - whole) * 10)
-        render(whole.toString(), if (frac == 0) null else ".$frac", "°", muted = muted)
-    }
-
-    /** 风速：AUTO 档显示「AUTO」；手动显示「n 档」；0 档（关）显示 OFF */
-    /**
-     * 风速显示。
-     *
-     * AUTO 模式显示当前档位和强调色 A 标记；档位无效时显示「AUTO」。
-     */
-    fun renderFan(level: Int, auto: Boolean) {
-        if (auto) {
-            if (level > 0) {
-                render(level.toString(), null, "A", unitAccent = true)
-            } else {
-                render("AUTO", null, null, unitAccent = true)
-            }
-            return
-        }
-        if (level <= 0) {
-            render("OFF", null, null, muted = true)
-            return
-        }
-        render(level.toString(), null, "档")
+        render(whole.toString(), if (frac == 0) null else ".$frac", "°", inactive)
     }
 }
 

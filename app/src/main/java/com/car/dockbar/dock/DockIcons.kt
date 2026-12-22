@@ -25,7 +25,7 @@ fun airDirectionIcon(bits: Int, darkIcons: Boolean): Int {
     }
 }
 
-/** 空调电源关闭时底图人像降暗，三区保持暗色。 */
+/** 空调电源明确关闭时使用三个方向均未选的停止图标。 */
 fun airDirectionDisplayIcon(bits: Int, stopped: Boolean, darkIcons: Boolean): Int = when {
     stopped -> if (darkIcons) R.drawable.ic_default_solid_blowing_stopped_dark else R.drawable.ic_default_solid_blowing_stopped
     else -> airDirectionIcon(bits, darkIcons)

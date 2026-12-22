@@ -41,7 +41,7 @@
             android:strokeLineJoin="miter" />
         <path
             android:pathData="M41.5 19.2 C44.5 15.8 38.5 11.8 41.5 8.4"
-            android:strokeColor="#FF88909C"
+            android:strokeColor="#8088909C"
             android:strokeWidth="2.7"
             android:strokeLineCap="butt"
             android:strokeLineJoin="miter" />
