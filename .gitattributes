@@ -21,3 +21,4 @@ gradlew.bat text eol=crlf
 *.jks binary
 
 resources/material-symbols-from-font/*.zip binary
+resources/material-symbols-from-font/*.ttf binary
