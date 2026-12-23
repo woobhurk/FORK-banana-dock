@@ -20,7 +20,7 @@
         android:translateX="32.797339"
         android:translateY="31.73554">
         <path
-            android:pathData="M240-460v-40h480v40H240Z"
+            android:pathData="M240-416v-128h480v128H240Z"
             android:fillColor="@color/dock_seat_off_line_palette" />
     </group>
 </vector>
