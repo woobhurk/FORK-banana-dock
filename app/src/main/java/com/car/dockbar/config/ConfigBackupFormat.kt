@@ -3,6 +3,7 @@ package com.car.dockbar.config
 import android.util.JsonReader
 import android.util.JsonToken
 import com.car.dockbar.dock.DockIconTheme
+import com.car.dockbar.dock.DockWidgetToggle
 import com.car.dockbar.model.StatusBarItem
 import com.car.dockbar.util.Prefs
 import org.json.JSONArray
@@ -14,6 +15,7 @@ import java.io.InputStreamReader
 
 internal enum class BackupGroup(val id: String, val title: String) {
     LAYOUT("layout", "Dock 布局"),
+    DOCK_WIDGETS("dockWidgets", "Dock 组件设置"),
     QUICK_APPS("quickApps", "快捷应用"),
     VISIBILITY("visibility", "显示与隐藏"),
     APPEARANCE("appearance", "外观"),
@@ -26,7 +28,7 @@ internal class ConfigBackupException(message: String) : IOException(message)
 
 internal object ConfigBackupFormat {
     const val ID = "banana-dock-config"
-    const val VERSION = 7
+    const val VERSION = 8
     const val MAX_BYTES = 256 * 1024
     private const val FIRST_VERSION = 5
     private const val MAX_DEPTH = 16
@@ -37,6 +39,8 @@ internal object ConfigBackupFormat {
         // V5 的状态栏设置缺失时，保留目标车机的状态栏设置。
         {},
         // V6 缺少阴影开关，导入时保留本机设置。
+        {},
+        // V7 缺少状态栏总开关和组件设置，导入时保留本机设置。
         {},
     )
 
@@ -96,7 +100,7 @@ internal object ConfigBackupFormat {
     private val lyrics = BackupGroup.LYRICS
     private val visibility = BackupGroup.VISIBILITY
     private val interaction = BackupGroup.INTERACTION
-    val fields = listOf(
+    val fields = (listOf(
         bool(visibility, "swipeShowEnabled", "swipe_show_dock", "底部上滑临时显示 Dock", true),
         millis(visibility, "swipeShowDurationMs", "swipe_show_dock_ms", "上滑后显示时长", 5000L, 0L..30000L),
         Field(appearance, "backgroundMode", "bg_mode", "背景模式", "gradient", { it.takeIf { v -> v in backgroundModes } }),
@@ -121,6 +125,7 @@ internal object ConfigBackupFormat {
         int(lyrics, "lineCount", "lyric_line_count", "显示行数", 10, 1..10),
         int(lyrics, "offsetMs", "lyric_offset_ms", "歌词偏移", 0, -3000..3000),
         bool(lyrics, "locked", "lyric_locked", "锁定歌词窗口", false),
+        bool(BackupGroup.STATUS_BAR, "enabled", Prefs.STATUS_BAR_ENABLED_KEY, "显示状态栏工具", Prefs.DEFAULT_STATUS_BAR_ENABLED),
         statusBarItems("buttonOrder", Prefs.STATUS_BAR_ORDER_KEY, "状态栏按钮顺序", StatusBarItem.Companion::order),
         statusBarItems("hiddenButtons", Prefs.STATUS_BAR_HIDDEN_KEY, "状态栏按钮显示", StatusBarItem.Companion::hidden),
         iconTheme(BackupGroup.STATUS_BAR, "iconTheme", Prefs.STATUS_BAR_ICON_THEME_KEY, "状态栏图标主题", FOLLOW_DOCK_THEME),
@@ -128,7 +133,9 @@ internal object ConfigBackupFormat {
             BackupGroup.STATUS_BAR, "shadowEnabled", Prefs.STATUS_BAR_SHADOW_KEY, "状态栏阴影",
             Prefs.DEFAULT_STATUS_BAR_SHADOW_ENABLED,
         ),
-    ).groupBy(Field::group)
+    ) + DockWidgetToggle.entries.map { toggle ->
+        bool(BackupGroup.DOCK_WIDGETS, toggle.backupName, toggle.key, "${toggle.widget.label}：${toggle.label}", toggle.defaultEnabled)
+    }).groupBy(Field::group)
 
     fun readGroups(input: InputStream): Pair<String?, JSONObject> {
         val document = readDocument(input)

@@ -31,6 +31,7 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
         isSaveEnabled = false
     }
     private val themeIds = (listOf(null) + DockIconTheme.entries).associateWith { View.generateViewId() }
+    private lateinit var toolsSwitch: SwitchCompat
     private lateinit var shadowSwitch: SwitchCompat
 
     override fun buildLayout() {
@@ -38,6 +39,7 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
             fun build() {
                 val reset = secondaryButton("恢复状态栏默认设置") {
                     Prefs.resetStatusBar(this@StatusBarSettingsPage)
+                    toolsSwitch.isChecked = Prefs.statusBarEnabled(activity)
                     shadowSwitch.isChecked = Prefs.statusBarShadowEnabled(activity)
                     refreshOverlay()
                     showButtonRows()
@@ -45,6 +47,15 @@ internal class StatusBarSettingsPage(activity: MainActivity, root: LinearLayout)
                     showSelectedTheme()
                 }
                 heading(root, "状态栏", "设置按钮显示、顺序、外观和位置。", reset)
+                val display = card(root, "显示", "控制车内外温度和工具按钮。关闭时保留各项设置。")
+                toolsSwitch = addSwitchRow(
+                    display, "显示状态栏工具", Prefs.statusBarEnabled(activity), reloadDock = false,
+                ) { enabled ->
+                    if (Prefs.statusBarEnabled(activity) != enabled) {
+                        Prefs.setStatusBarEnabled(activity, enabled)
+                        refreshOverlay()
+                    }
+                }
                 val left = column()
                 val right = column()
                 root.addView(settingsColumns(activity, left, right), params())

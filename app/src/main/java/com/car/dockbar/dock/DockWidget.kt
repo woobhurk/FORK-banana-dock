@@ -42,6 +42,7 @@ data class MountedEntry(
     val flexMinPx: Int,
     val flexMaxPx: Int,
     val bindKind: BindKind,
+    val expandWidth: Boolean = true,
 )
 
 interface DockWidget {

@@ -15,7 +15,7 @@ import com.car.dockbar.util.Logx
 import java.io.IOException
 import java.util.concurrent.Executors
 
-/** 同进程刷新通知，接收者只更新已经存在的页面或窗口。 */
+/** 便携配置保存后的同进程刷新通知，只更新已存在的页面或窗口。 */
 internal object ConfigBackupUpdates {
     private val listeners = linkedSetOf<(Set<BackupGroup>) -> Unit>()
 

@@ -700,6 +700,7 @@ class DockOverlayService : Service() {
             layout.addItem(
                 mounted.view, mounted.span, mounted.separator,
                 mounted.fixedWidthPx, mounted.flexMinPx, mounted.flexMaxPx,
+                mounted.expandWidth,
             )
             mountedEntries += mounted
         }
@@ -721,7 +722,9 @@ class DockOverlayService : Service() {
 
     private fun applyImportedConfig(groups: Set<BackupGroup>) {
         val layout = root ?: return
-        if (BackupGroup.LAYOUT in groups || BackupGroup.APPEARANCE in groups) {
+        val widgetSettingsChanged = BackupGroup.DOCK_WIDGETS in groups
+        if (widgetSettingsChanged) closeDockPopups()
+        if (BackupGroup.LAYOUT in groups || BackupGroup.APPEARANCE in groups || widgetSettingsChanged) {
             // 保留既有窗口和显隐状态，只重建配置相关的视图。
             darkText = !initialLightBackground(this)
             rebuildDockContent(layout)

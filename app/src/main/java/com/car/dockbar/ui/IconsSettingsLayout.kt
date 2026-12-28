@@ -10,11 +10,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
+import com.car.dockbar.dock.DockWidgetToggle
 import com.car.dockbar.model.DockEntries
 
 
 internal class IconsSettingsLayout(activity: Activity) : SettingsPageLayout(activity) {
-    fun rebuild(page: LinearLayout) {
+    fun rebuild(page: LinearLayout, addWidgetToggle: (LinearLayout, DockWidgetToggle) -> Unit) {
         val manage = page.findViewById<Button>(R.id.settingsManageDockEntries)
         val summary = page.findViewById<TextView>(R.id.settingsQuickAppsSummary)
         val manageApps = page.findViewById<Button>(R.id.settingsManageQuickApps)
@@ -69,6 +70,12 @@ internal class IconsSettingsLayout(activity: Activity) : SettingsPageLayout(acti
         val feedback = card(right, "交互与反馈", "控制长按触发时间和显示动画")
         add(feedback, longPress, 8)
         add(feedback, fade, 6)
+
+        val widgets = card(right, "Dock 组件设置")
+        for ((widget, toggles) in DockWidgetToggle.entries.groupBy { it.widget }) {
+            widgets.addView(text(widget.label, 14f, true), params(8))
+            for (toggle in toggles) addWidgetToggle(widgets, toggle)
+        }
 
         val autoCard = card(right, "AUTO 风道档位")
         add(autoCard, auto, 8)

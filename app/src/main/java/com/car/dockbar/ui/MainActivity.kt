@@ -104,6 +104,7 @@ class MainActivity : AppCompatActivity() {
     private val configBackupListener: (Set<BackupGroup>) -> Unit = { groups ->
         val affected = buildSet {
             if (BackupGroup.LAYOUT in groups || BackupGroup.QUICK_APPS in groups || BackupGroup.INTERACTION in groups) add(SECTION_ICONS)
+            if (BackupGroup.DOCK_WIDGETS in groups) (pages.createdPage(SECTION_ICONS) as? IconsSettingsPage)?.refreshWidgetSettings()
             if (BackupGroup.APPEARANCE in groups || BackupGroup.INTERACTION in groups) add(SECTION_APPEARANCE)
             if (BackupGroup.VISIBILITY in groups) {
                 (pages.createdPage(SECTION_OVERLAY) as? FloatingDockSettingsPage)?.refreshVisibilitySettings()

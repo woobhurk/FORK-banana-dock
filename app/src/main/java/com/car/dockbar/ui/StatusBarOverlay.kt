@@ -45,6 +45,7 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     private val windowManager by lazy { service.getSystemService(Context.WINDOW_SERVICE) as WindowManager }
     private var screenSize: Point? = null
     private var started = false
+    private var showing = false
     private var theme = DockIconTheme.DEFAULT_SOLID
     private var shadowEnabled = Prefs.DEFAULT_STATUS_BAR_SHADOW_ENABLED
     private var enabledButtons = emptyList<StatusBarItem>()
@@ -118,13 +119,20 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         started = true
         Prefs.sp(service).registerOnSharedPreferenceChangeListener(preferenceListener)
         ConfigBackupUpdates.add(backupListener)
-        VehicleController.addListener(vehicleListener)
-        VehicleController.startPolling(service, this, statusBar = true)
         reloadSettings()
     }
 
     fun reloadSettings() {
         if (!started) return
+        if (!Prefs.statusBarEnabled(service)) {
+            stopShowing()
+            return
+        }
+        if (!showing) {
+            showing = true
+            VehicleController.addListener(vehicleListener)
+            VehicleController.startPolling(service, this, statusBar = true)
+        }
         val hidden = Prefs.statusBarHidden(service)
         enabledButtons = Prefs.statusBarOrder(service).filter { it.widget != null && it !in hidden }
         theme = Prefs.statusBarIconThemeOverride(service) ?: Prefs.dockIconTheme(service)
@@ -141,22 +149,29 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
     fun stop() {
         if (!started) return
         started = false
-        VehicleController.stopPolling(this)
-        VehicleController.removeListener(vehicleListener)
+        stopShowing()
         ConfigBackupUpdates.remove(backupListener)
         Prefs.sp(service).unregisterOnSharedPreferenceChangeListener(preferenceListener)
-        main.removeCallbacks(refreshTask)
-        removeWindows()
         screenSize = null
     }
 
+    private fun stopShowing() {
+        if (!showing) return
+        showing = false
+        VehicleController.stopPolling(this)
+        VehicleController.removeListener(vehicleListener)
+        main.removeCallbacks(refreshTask)
+        removeWindows()
+    }
+
     private fun scheduleRefresh() {
+        if (!showing) return
         main.removeCallbacks(refreshTask)
         main.post(refreshTask)
     }
 
     private fun refresh() {
-        if (!started) return
+        if (!showing) return
         runCatching { render() }.onFailure {
             Logx.e("刷新状态栏失败", it)
             removeWindows()

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.car.dockbar.config.VehicleChannels.AC_MAX_KEY
 import com.car.dockbar.dock.DockIconTheme
+import com.car.dockbar.dock.DockWidgetToggle
 import com.car.dockbar.model.StatusBarItem
 
 /**
@@ -66,6 +67,8 @@ object Prefs {
     internal const val STATUS_BAR_TEMPERATURE_X_KEY = "status_bar_temperature_x_px"
     internal const val STATUS_BAR_TEMPERATURE_Y_KEY = "status_bar_temperature_y_px"
     internal const val STATUS_BAR_ORDER_KEY = "status_bar_order"
+    internal const val STATUS_BAR_ENABLED_KEY = "status_bar_tools_enabled"
+    internal const val DEFAULT_STATUS_BAR_ENABLED = true
     internal const val STATUS_BAR_HIDDEN_KEY = "status_bar_hidden"
     internal const val STATUS_BAR_ICON_THEME_KEY = "status_bar_icon_theme"
     internal const val STATUS_BAR_SHADOW_KEY = "status_bar_shadow_enabled"
@@ -107,6 +110,12 @@ object Prefs {
     internal fun setStatusBarIconTheme(ctx: Context, theme: DockIconTheme?) =
         editPortable(ctx) { putString(STATUS_BAR_ICON_THEME_KEY, theme?.id) }
 
+    internal fun statusBarEnabled(ctx: Context): Boolean =
+        sp(ctx).getBoolean(STATUS_BAR_ENABLED_KEY, DEFAULT_STATUS_BAR_ENABLED)
+
+    internal fun setStatusBarEnabled(ctx: Context, enabled: Boolean) =
+        editPortable(ctx) { putBoolean(STATUS_BAR_ENABLED_KEY, enabled) }
+
     internal fun statusBarShadowEnabled(ctx: Context): Boolean =
         sp(ctx).getBoolean(STATUS_BAR_SHADOW_KEY, DEFAULT_STATUS_BAR_SHADOW_ENABLED)
 
@@ -119,8 +128,16 @@ object Prefs {
         remove(STATUS_BAR_ORDER_KEY)
         remove(STATUS_BAR_HIDDEN_KEY)
         remove(STATUS_BAR_ICON_THEME_KEY)
+        remove(STATUS_BAR_ENABLED_KEY)
         remove(STATUS_BAR_SHADOW_KEY)
     }
+
+    // ---------------- Dock 组件 ----------------
+    internal fun dockWidgetToggleEnabled(ctx: Context, toggle: DockWidgetToggle): Boolean =
+        sp(ctx).getBoolean(toggle.key, toggle.defaultEnabled)
+
+    internal fun setDockWidgetToggleEnabled(ctx: Context, toggle: DockWidgetToggle, enabled: Boolean) =
+        editPortable(ctx) { putBoolean(toggle.key, enabled) }
 
     // ---------------- Dock 外观 ----------------
     /** 圆角半径（px），默认 0；外观页滑条保存到 corner_radius_px_square。 */

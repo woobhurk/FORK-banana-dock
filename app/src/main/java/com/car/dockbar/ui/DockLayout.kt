@@ -31,7 +31,7 @@ internal class DockBarPalette(val darkIcons: Boolean) {
  * Dock 栏根容器。
  *
  * 先按基准宽度计算音乐卡余量，再按各固定项的宽度比例分配剩余空间：
- *  - 固定项基准：1 槽 98px、3 槽温度组合 290px、风速组合 176px；
+ *  - 固定项基准：1 槽 98px、3 槽温度组合 290px、风速组合显示箭头时 176px、隐藏时最多 80px；
  *  - 弹性项（音乐卡）：取 295~500px 内的余量，不超过栏宽。
  * 条目宽度由 [Lp.fixedWidthPx] / [Lp.flexMinPx]+[Lp.flexMaxPx] 决定；[Lp.span] 是元数据。
  *
@@ -60,7 +60,8 @@ class DockLayout @JvmOverloads constructor(
         var separatorBefore: Boolean,
         var fixedWidthPx: Int = 0,
         var flexMinPx: Int = 0,
-        var flexMaxPx: Int = 0
+        var flexMaxPx: Int = 0,
+        val expandWidth: Boolean = true,
     ) : ViewGroup.LayoutParams(0, 0)
 
     /**
@@ -143,9 +144,10 @@ class DockLayout @JvmOverloads constructor(
         separatorBefore: Boolean = false,
         fixedWidthPx: Int = 0,
         flexMinPx: Int = 0,
-        flexMaxPx: Int = 0
+        flexMaxPx: Int = 0,
+        expandWidth: Boolean = true,
     ) {
-        addView(v, Lp(span, separatorBefore, fixedWidthPx, flexMinPx, flexMaxPx))
+        addView(v, Lp(span, separatorBefore, fixedWidthPx, flexMinPx, flexMaxPx, expandWidth))
     }
 
     /** 尺寸变化后渐变要重新构造（LinearGradient 绑定的是固定坐标） */
@@ -293,6 +295,7 @@ class DockLayout @JvmOverloads constructor(
 
         // 汇总基准宽度，音乐卡分配后各固定项按比例切分剩余宽度。
         var fixedTotal = 0
+        var cappedTotal = 0
         var flexIdx = -1
         var flexMin = 0
         var flexMax = 0
@@ -304,13 +307,13 @@ class DockLayout @JvmOverloads constructor(
                 flexIdx = i; flexMin = lp.flexMinPx; flexMax = lp.flexMaxPx
             } else {
                 fixedTotal += lp.fixedWidthPx.coerceAtLeast(0)
+                if (!lp.expandWidth) cappedTotal += lp.fixedWidthPx.coerceAtLeast(0)
             }
         }
 
         // 无音乐卡时也按比例分配；各控件以实测槽宽决定内部布局。
-        val plan = DockWidthPlan.create(w, fixedTotal, flexIdx >= 0, flexMin, flexMax)
+        val plan = DockWidthPlan.create(w, fixedTotal, cappedTotal, flexIdx >= 0, flexMin, flexMax)
         val musicW = plan.flexWidth
-        val scale = plan.fixedScale
 
         // 用浮点累计游标，避免逐项取整造成累计误差（最后一项自动补齐尾差）
         var cursor = plan.startX
@@ -318,8 +321,9 @@ class DockLayout @JvmOverloads constructor(
             val c = getChildAt(i)
             if (c.visibility == View.GONE) continue
             val lp = c.layoutParams as Lp
-            val segW = if (i == flexIdx) musicW.toFloat()
-            else (lp.fixedWidthPx * scale).coerceAtLeast(0f)
+            val segW = if (i == flexIdx) musicW.toFloat() else {
+                (lp.fixedWidthPx * if (lp.expandWidth) plan.fixedScale else plan.cappedScale).coerceAtLeast(0f)
+            }
             val l = cursor.roundToInt()
             cursor += segW
             val r = cursor.roundToInt()

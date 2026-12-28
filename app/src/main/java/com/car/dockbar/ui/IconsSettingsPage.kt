@@ -15,8 +15,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
+import com.car.dockbar.config.BackupGroup
+import com.car.dockbar.dock.DockWidgetToggle
 import com.car.dockbar.model.AppDrawerApps
 import com.car.dockbar.model.DockEntries
 import com.car.dockbar.util.Logx
@@ -34,6 +37,7 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
     private var btnAppDrawerSelection: Button? = null
     private var quickAppsGrid: LinearLayout? = null
     private val dialogs = mutableSetOf<AlertDialog>()
+    private val widgetSwitches = mutableMapOf<DockWidgetToggle, SwitchCompat>()
 
     private data class AppDrawerCandidate(val packageName: String, val label: String, val isSystem: Boolean)
 
@@ -127,7 +131,22 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
         }
     }
 
-    override fun buildLayout() { IconsSettingsLayout(activity).rebuild(root) }
+    override fun buildLayout() {
+        IconsSettingsLayout(activity).rebuild(root) { parent, toggle ->
+            widgetSwitches[toggle] = addSwitchRow(
+                parent, toggle.label, Prefs.dockWidgetToggleEnabled(this, toggle), reloadDock = false,
+            ) { enabled ->
+                if (Prefs.dockWidgetToggleEnabled(this, toggle) != enabled) {
+                    Prefs.setDockWidgetToggleEnabled(this, toggle, enabled)
+                    ConfigBackupUpdates.publish(setOf(BackupGroup.DOCK_WIDGETS))
+                }
+            }
+        }
+    }
+
+    internal fun refreshWidgetSettings() {
+        for ((toggle, switch) in widgetSwitches) switch.isChecked = Prefs.dockWidgetToggleEnabled(this, toggle)
+    }
 
     override fun onShown() = onResume()
 

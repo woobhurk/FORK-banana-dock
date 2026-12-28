@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import com.car.dockbar.media.CabinVolume
 import com.car.dockbar.R
-import com.car.dockbar.model.Builtin
 import com.car.dockbar.model.DockEntry
 import com.car.dockbar.util.Prefs
 import kotlin.math.roundToInt
@@ -58,10 +57,11 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
         }
     }
 
-    fun render(items: List<DockEntry>, nativeWidth: Int? = null) {
+    fun render(items: List<DockEntry>, nativeWidth: Int? = null) = render(items, nativeWidth, candidate = false)
+
+    private fun render(items: List<DockEntry>, nativeWidth: Int?, candidate: Boolean) {
         val ctx = context.applicationContext
         val size = DockWindowSize.read(ctx)
-        val widthPx = nativeWidth ?: size.layoutWidthPx(context)
         val heightPx = size.heightPx.coerceAtLeast(1)
         val layout = DockLayout(ctx).apply { applyAppearance() }
         val palette = layout.previewPalette(backdropColor)
@@ -73,9 +73,14 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
             val mounted = DockCatalog.mount(ctx, entry, SilentDockHost, attachGestures = false, iconPx)
             mounted.widget.bind(mounted, snapshot)
             layout.addItem(mounted.view, mounted.span, mounted.separator, mounted.fixedWidthPx,
-                mounted.flexMinPx, mounted.flexMaxPx)
+                mounted.flexMinPx, mounted.flexMaxPx, mounted.expandWidth)
         }
         layout.applyPalette(palette)
+        val sampleWidth = if (candidate) {
+            val slot = layout.getChildAt(0).layoutParams as DockLayout.Lp
+            if (slot.flexMaxPx > 0) 336 else slot.fixedWidthPx
+        } else nativeWidth
+        val widthPx = sampleWidth ?: size.layoutWidthPx(context)
         layout.measure(MeasureSpec.makeMeasureSpec(widthPx, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.EXACTLY))
         layout.layout(0, 0, widthPx, heightPx)
@@ -90,7 +95,7 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
         val scaleX = next.width.toFloat() / widthPx
         val scaleY = next.height.toFloat() / heightPx
         val canvas = Canvas(next)
-        if (nativeWidth != null) canvas.drawColor(backdropColor)
+        if (sampleWidth != null) canvas.drawColor(backdropColor)
         canvas.scale(scaleX, scaleY)
         layout.draw(canvas)
 
@@ -110,13 +115,8 @@ internal class DockEditorPreviewView(context: Context) : View(context) {
 
     /** Same factory, palette and state binding as the editing strip, at a compact display size. */
     fun candidateBitmap(entry: DockEntry): Bitmap {
-        val nativeWidth = when (Builtin.of(entry.action)) {
-            Builtin.MUSIC -> 336
-            Builtin.FAN_COMBO -> DockMetrics.FAN_COMBO_FIXED_WIDTH_PX
-            else -> DockMetrics.fixedWidthFor(entry.span)
-        }
         val sample = DockEditorPreviewView(context).apply { lightBackdrop = this@DockEditorPreviewView.lightBackdrop }
-        sample.render(listOf(entry), nativeWidth)
+        sample.render(listOf(entry), nativeWidth = null, candidate = true)
         val image = requireNotNull(sample.bitmap)
         val crop = sample.candidateFocus
         return if (crop != null)

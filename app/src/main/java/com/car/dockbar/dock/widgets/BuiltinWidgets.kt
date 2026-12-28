@@ -10,6 +10,7 @@ import com.car.dockbar.dock.GestureBinding
 import com.car.dockbar.dock.HitTargets
 import com.car.dockbar.dock.MountedEntry
 import com.car.dockbar.dock.WidgetSpec
+import com.car.dockbar.dock.DockWidgetToggle
 import com.car.dockbar.dock.airDirectionDisplayIcon
 import com.car.dockbar.dock.defrostFrontIcon
 import com.car.dockbar.dock.defrostRearIcon
@@ -152,8 +153,8 @@ private fun comboWidget(
             }
             else -> return
         }
-        (mounted.hits[HitTargets.MINUS] as DockIconView).setInactive(inactive)
-        (mounted.hits[HitTargets.PLUS] as DockIconView).setInactive(inactive)
+        (mounted.hits[HitTargets.MINUS] as? DockIconView)?.setInactive(inactive)
+        (mounted.hits[HitTargets.PLUS] as? DockIconView)?.setInactive(inactive)
     }
     override fun defaultGestures() = linkedMapOf(
         HitTargets.MINUS to tap(minus),
@@ -169,6 +170,12 @@ private fun comboWidget(
         val value = if (bindKind == BindKind.FAN) FanDockButton(ctx, iconPx, iconTheme) else {
             val text = Prefs.textScale(ctx)
             DockValueView(ctx, 25f * text, 16f * text, 12f * text)
+        }
+        if (value is FanDockButton && !Prefs.dockWidgetToggleEnabled(ctx, DockWidgetToggle.FAN_SHOW_ARROWS)) {
+            return mounted(
+                this, entry, value, mapOf(HitTargets.VALUE to value), null,
+                fixedWidthPx = DockMetrics.FAN_COMBO_VALUE_PX, expandWidth = false,
+            )
         }
         val arrow = if (spec.arrowPx > 0) spec.arrowPx else iconPx
         val minusView = DockIconView(ctx, R.drawable.ic_default_solid_chevron_left, arrow, iconTheme = iconTheme).apply {
@@ -232,6 +239,8 @@ private fun mounted(
     view: android.view.View,
     hits: Map<String, android.view.View>,
     valueView: DockValueView?,
+    fixedWidthPx: Int = widget.spec.fixedWidthPx,
+    expandWidth: Boolean = true,
 ) = MountedEntry(
     widget = widget,
     entry = entry,
@@ -240,10 +249,11 @@ private fun mounted(
     span = widget.spec.span,
     separator = widget.spec.separatorBefore,
     valueView = valueView,
-    fixedWidthPx = widget.spec.fixedWidthPx,
+    fixedWidthPx = fixedWidthPx,
     flexMinPx = widget.spec.flexMinPx,
     flexMaxPx = widget.spec.flexMaxPx,
     bindKind = widget.spec.bindKind,
+    expandWidth = expandWidth,
 )
 
 private object VolumeWidget : DockWidget {
