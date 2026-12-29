@@ -10,5 +10,5 @@ internal enum class DockWidgetToggle(
     val label: String,
     val defaultEnabled: Boolean,
 ) {
-    FAN_SHOW_ARROWS(Builtin.FAN_COMBO, "dock_fan_show_arrows", "fanShowArrows", "显示增减箭头", true),
+    FAN_SHOW_ARROWS(Builtin.FAN_COMBO, "dock_fan_show_arrows", "fanShowArrows", "显示增减箭头", false),
 }

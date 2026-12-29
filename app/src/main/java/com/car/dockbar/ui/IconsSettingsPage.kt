@@ -111,9 +111,8 @@ class IconsSettingsPage(activity: MainActivity, root: LinearLayout) :
             separateValue = true
         )
         root.getChildAt(root.childCount - 1).id = R.id.settingsFadeDurationRow
-        // --- AUTO 风道档位（本车有 5 档） ---
         addSeekRow(
-            root, "当前档位",
+            root, "AUTO 风量档位",
             Prefs.fanAutoLevel(this), 5,
             { "%d 档".format(it) },
             onChange = {

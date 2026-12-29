@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.car.dockbar.R
 import com.car.dockbar.dock.DockWidgetToggle
+import com.car.dockbar.model.Builtin
 import com.car.dockbar.model.DockEntries
 
 
@@ -73,12 +74,13 @@ internal class IconsSettingsLayout(activity: Activity) : SettingsPageLayout(acti
 
         val widgets = card(right, "Dock 组件设置")
         for ((widget, toggles) in DockWidgetToggle.entries.groupBy { it.widget }) {
-            widgets.addView(text(widget.label, 14f, true), params(8))
-            for (toggle in toggles) addWidgetToggle(widgets, toggle)
+            val group = column()
+            widgets.addView(group, params(8))
+            group.addView(text(widget.label, 14f, true).apply { isAccessibilityHeading = true }, params())
+            for (toggle in toggles) addWidgetToggle(group, toggle)
+            if (widget == Builtin.FAN_COMBO) add(group, auto, 8)
         }
 
-        val autoCard = card(right, "AUTO 风道档位")
-        add(autoCard, auto, 8)
         page.addView(targets, params())
     }
 }
